@@ -13,6 +13,7 @@ import { statsModule } from "./stats.js";
 import { autorulesModule } from "./autorules.js";
 import { bidOptimizationModule } from "./bid-optimization.js";
 import { dictionariesModule } from "./dictionaries.js";
+import { journalModule } from "./journal.js";
 
 export const advToolModules: ToolModule[] = [
   campaignsModule,
@@ -29,4 +30,5 @@ export const advToolModules: ToolModule[] = [
   autorulesModule,
   bidOptimizationModule,
   dictionariesModule,
+  journalModule,
 ];

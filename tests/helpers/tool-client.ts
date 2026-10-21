@@ -163,6 +163,7 @@ export function createMockPartnersClient() {
     getCampaignAutoruleSlices: vi.fn(),
     getCampaignBidRestrictions: vi.fn(),
     getDictionary: vi.fn(),
+    listJournal: vi.fn(),
   };
 }
 

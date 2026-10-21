@@ -98,6 +98,20 @@ describe("Tool listing integration", () => {
     expect(result.tools!.length).toBe(FULL_CATALOG);
     const names = result.tools!.map((t) => t.name);
     for (const name of MANAGER_ONLY_TOOLS) expect(names).toContain(name);
+
+it("all 40 tools are listed", async () => {
+    const { client } = await createFullServer();
+    const result = await client.listTools();
+    expect(result.tools).toBeDefined();
+    expect(result.tools!.length).toBe(40);
+  });
+
+  it("lists the change log tool as read-only", async () => {
+    const { client } = await createFullServer();
+    const result = await client.listTools();
+    const tool = result.tools!.find((t) => t.name === "kadam_adv_get_change_log");
+    expect(tool).toBeDefined();
+    expect(tool!.annotations?.readOnlyHint).toBe(true);
   });
 
   it("all advertiser tools have names starting with kadam_adv_", async () => {

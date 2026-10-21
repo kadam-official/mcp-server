@@ -148,6 +148,33 @@ export const financeRowSchema = z
 
 export type FinanceRow = z.infer<typeof financeRowSchema>;
 
+// --- Change log (GET /journal) ---
+/** Who made the change, as the API masks it: never an email or a staff name. */
+export const JOURNAL_EDITORS = ["you", "kadam", "system", "unknown"] as const;
+
+/**
+ * One changed field. Deliberately NOT passthrough: the API sends no IP, User-Agent or
+ * people details, and anything unexpected must not reach the agent's output.
+ */
+export const journalRowSchema = z.object({
+  id: z.string(),
+  seq: z.number(),
+  date: z.string(),
+  entity: z.string(),
+  entityLabel: z.string().optional(),
+  entityId: z.union([z.string(), z.number()]).transform(String),
+  fieldName: z.string(),
+  fieldLabel: z.string().optional(),
+  before: z.string().nullable().optional(),
+  after: z.string().nullable().optional(),
+  beforeDisplay: z.string().nullable().optional(),
+  afterDisplay: z.string().nullable().optional(),
+  channel: z.string().default(""),
+  editor: z.enum(JOURNAL_EDITORS),
+});
+
+export type JournalRow = z.infer<typeof journalRowSchema>;
+
 export const accountProfileSchema = z
   .object({
     id: z.number(),
