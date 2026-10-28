@@ -28,11 +28,28 @@ vi.mock("../../src/logger.js", () => ({
   createToolLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }));
 
+/** Label that exists only in the mocked options, never in the static resource text. */
+const MOCK_CP_LABEL = "Mock CPC";
+
+function mockOptionsRegistry() {
+  return {
+    getCampaignOptions: vi.fn().mockResolvedValue({
+      cpTypes: [{ id: 0, label: MOCK_CP_LABEL }],
+      categories: [],
+      subAges: [],
+      options: { allowAgeSelection: false, allowGenderSelection: false },
+    }),
+    getMaterialOptions: vi.fn().mockResolvedValue({ sizes: [] }),
+  };
+}
+
 async function createFullServer(access?: SessionAccess) {
   const pool = new ClientPool({
     advBaseUrl: "https://partners.kadam.net/api/v1",
     pubBaseUrl: "https://pub.kadam.net/api",
   });
+  const registry = mockOptionsRegistry();
+  vi.spyOn(pool, "resolve").mockReturnValue({ adv: { options: registry } as never, pub: null });
 
   const server = createMcpServer(pool, access);
 
@@ -40,7 +57,7 @@ async function createFullServer(access?: SessionAccess) {
   const client = new Client({ name: "test-client", version: "0.0.1" });
   await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);
 
-  return { server, client };
+  return { server, client, registry };
 }
 
 describe("Tool listing integration", () => {
@@ -123,24 +140,27 @@ describe("Tool listing integration", () => {
   });
 
   it("resource kadam://reference/campaign-types content contains Push (id: 30)", async () => {
-    const { client } = await createFullServer();
+    const { client, registry } = await createFullServer();
     const result = await client.readResource({ uri: "kadam://reference/campaign-types" });
     expect(result.contents).toBeDefined();
     expect(result.contents!.length).toBeGreaterThan(0);
     const textContent = result.contents!.find((c) => "text" in c) as { text: string } | undefined;
     expect(textContent).toBeDefined();
     expect(textContent!.text).toContain("Push (id: 30)");
-  }, 20000); // real-network read: up to 6 sequential upstream option fetches
+    expect(textContent!.text).toContain(`Pricing: ${MOCK_CP_LABEL}`);
+    expect(registry.getCampaignOptions).toHaveBeenCalled();
+  });
 
   it("resource kadam://reference/pricing-models content contains CPC", async () => {
-    const { client } = await createFullServer();
+    const { client, registry } = await createFullServer();
     const result = await client.readResource({ uri: "kadam://reference/pricing-models" });
     expect(result.contents).toBeDefined();
     expect(result.contents!.length).toBeGreaterThan(0);
     const textContent = result.contents!.find((c) => "text" in c) as { text: string } | undefined;
     expect(textContent).toBeDefined();
-    expect(textContent!.text).toContain("CPC");
-  }, 20000); // real-network read: up to 6 sequential upstream option fetches
+    expect(textContent!.text).toContain(`- ${MOCK_CP_LABEL} (id: 0)`);
+    expect(registry.getCampaignOptions).toHaveBeenCalled();
+  });
 
   it("4 prompts listed", async () => {
     const { client } = await createFullServer();
