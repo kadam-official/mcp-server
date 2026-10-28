@@ -6,7 +6,7 @@ export function listResponseSchema<T extends z.ZodTypeAny>(rowSchema: T) {
     totalRows: z.number().default(0),
     page: z.number().default(1),
     perPage: z.number().default(25),
-    total: z.record(z.unknown()).optional(),
+    total: z.record(z.string(), z.unknown()).optional(),
     columns: z.array(z.unknown()).optional(),
     isHasNextPage: z.boolean().optional(),
   });
@@ -42,15 +42,15 @@ export const reportConfigMetricSchema = z
 
 export const reportConfigSchema = z
   .object({
-    groups: z.record(z.array(reportConfigGroupSchema)),
-    metrics: z.record(z.array(reportConfigMetricSchema)),
+    groups: z.record(z.string(), z.array(reportConfigGroupSchema)),
+    metrics: z.record(z.string(), z.array(reportConfigMetricSchema)),
   })
   .passthrough();
 
 export const reportDataResponseSchema = z.object({
-  rows: z.array(z.record(z.unknown())).default([]),
+  rows: z.array(z.record(z.string(), z.unknown())).default([]),
   totalRows: z.number().default(0),
-  total: z.record(z.unknown()).optional(),
+  total: z.record(z.string(), z.unknown()).optional(),
   page: z.number().optional(),
   perPage: z.number().optional(),
   columns: z.array(z.unknown()).optional(),

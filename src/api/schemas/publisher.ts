@@ -45,7 +45,7 @@ export const sourceTableRowSchema = z
   .object({
     source: z.union([sourceNestedObjSchema, z.literal("fullResult")]),
     domain: z.string().nullable().optional(),
-    blockCounts: z.record(z.string()).nullable().optional(),
+    blockCounts: z.record(z.string(), z.string()).nullable().optional(),
     views: z.string().default("0"),
     clicks: z.string().default("0"),
     ctr: z.string().default("0%"),

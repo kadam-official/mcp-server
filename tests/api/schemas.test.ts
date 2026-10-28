@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { listResponseSchema, reportConfigSchema } from "../../src/api/schemas/common.js";
+import {
+  listResponseSchema,
+  reportConfigSchema,
+  reportDataResponseSchema,
+} from "../../src/api/schemas/common.js";
 import {
   campaignRowSchema,
   campaignBulkActionSchema,
@@ -11,6 +15,7 @@ import {
   accountBalanceSchema,
   paymentSystemsSchema,
   dayMoneyLimitSchema,
+  extendedBidsResultSchema,
 } from "../../src/api/schemas/advertiser.js";
 import {
   sourceDetailSchema,
@@ -505,5 +510,63 @@ describe("creativeRowSchema (INV-M1, KUI-7838)", () => {
 
     expect(row.ad?.reason).toBeUndefined();
     expect(row.ad?.scanResults).toBeUndefined();
+  });
+});
+
+describe("INV-4 record and default schemas under zod 4", () => {
+  const sourceRow = { source: "fullResult", views: "0", clicks: "0", income: "0" };
+
+  it.each([
+    {
+      id: "INV-4 reportConfig groups/metrics records",
+      schema: reportConfigSchema,
+      input: { groups: { time: [{ id: "a" }] }, metrics: { fin: [{ id: "b" }] } },
+      pick: (r: any) => [r.groups.time[0].id, r.metrics.fin[0].id],
+      expected: ["a", "b"],
+    },
+    {
+      id: "INV-4 extended bids record keeps keyed arrays",
+      schema: extendedBidsResultSchema,
+      input: { bids: { "31": [{ bid: 1 }] } },
+      pick: (r: any) => [r.bids["31"].length],
+      expected: [1],
+    },
+    {
+      id: "INV-4 extended bids default to {} when absent",
+      schema: extendedBidsResultSchema,
+      input: {},
+      pick: (r: any) => [Object.keys(r.bids).length],
+      expected: [0],
+    },
+    {
+      id: "INV-4 report rows default to [] when absent",
+      schema: reportDataResponseSchema,
+      input: { total: { clicks: 1 } },
+      pick: (r: any) => [r.rows.length, r.total.clicks],
+      expected: [0, 1],
+    },
+    {
+      id: "INV-4 sources blockCounts accepts null",
+      schema: sourceTableRowSchema,
+      input: { ...sourceRow, blockCounts: null },
+      pick: (r: any) => [r.blockCounts],
+      expected: [null],
+    },
+    {
+      id: "INV-4 sources blockCounts accepts string map",
+      schema: sourceTableRowSchema,
+      input: { ...sourceRow, blockCounts: { a: "1" } },
+      pick: (r: any) => [r.blockCounts.a],
+      expected: ["1"],
+    },
+  ])("$id", ({ schema, input, pick, expected }) => {
+    expect(input).toBeDefined();
+    expect(pick(schema.parse(input))).toEqual(expected);
+  });
+
+  it("INV-4 record rejects non-string map values", () => {
+    expect(() => sourceTableRowSchema.parse({ ...sourceRow, blockCounts: { a: 1 } })).toThrow(
+      z.ZodError,
+    );
   });
 });

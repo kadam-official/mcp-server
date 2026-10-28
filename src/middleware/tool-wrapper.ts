@@ -59,7 +59,7 @@ export class ToolWrapper {
   register<TShape extends z.ZodRawShape, P extends Product>(
     definition: ToolDefinition & { product: P },
     schema: TShape,
-    handler: ToolHandler<z.objectOutputType<TShape, z.ZodTypeAny>, ContextForProduct<P>>,
+    handler: ToolHandler<z.infer<z.ZodObject<TShape>>, ContextForProduct<P>>,
   ): void {
     if (!satisfiesRequirement(this.access, definition.requires)) {
       return;
@@ -79,7 +79,7 @@ export class ToolWrapper {
         const ctx = resolveCtx();
 
         const result = await (
-          handler as ToolHandler<z.objectOutputType<TShape, z.ZodTypeAny>, AdvContext | PubContext>
+          handler as ToolHandler<z.infer<z.ZodObject<TShape>>, AdvContext | PubContext>
         )(parsed, ctx);
 
         const elapsed = Date.now() - startTime;
