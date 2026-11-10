@@ -48,6 +48,37 @@ describe("creatives tools", () => {
     expect(text).toContain("Creatives");
   });
 
+  it("list_creatives shows banner size and creation time when the API sends them", async () => {
+    const { client, mockApi } = await createToolClient(creativesModule);
+    const api = mockApi as MockPartnersClient;
+    api.listCreatives.mockResolvedValue({
+      rows: [
+        {
+          ad: { id: 1, title: "Banner" },
+          bannerSize: "300x250",
+          teaserCreateTime: 1758620568,
+          views: "0",
+          clicks: "0",
+        },
+        { ad: { id: 2, title: "Teaser" }, bannerSize: "", views: "0", clicks: "0" },
+      ],
+      totalRows: 2,
+      page: 1,
+      perPage: 25,
+    } as never);
+
+    const result = await client.callTool({ name: "kadam_adv_list_creatives", arguments: {} });
+    const lines = getTextFromResult(result).split("\n");
+    const banner = lines.find((l) => l.includes("[ID: 1]"));
+    const teaser = lines.find((l) => l.includes("[ID: 2]"));
+
+    expect(banner).toContain("Size: 300x250");
+    expect(banner).toContain("Created: 2025-09-23 09:42 UTC");
+    expect(teaser).toBeDefined();
+    expect(teaser).not.toContain("Size:");
+    expect(teaser).not.toContain("Created:");
+  });
+
   it("list_creatives nests campaignId/searchQuery into filters and maps status to statuses (KTS-1590)", async () => {
     const { client, mockApi } = await createToolClient(creativesModule);
     const api = mockApi as MockPartnersClient;

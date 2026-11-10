@@ -43,7 +43,12 @@ function formatCreativeRow(row: CreativeRow, index: number): string {
   const title = ad?.title ?? "(no title)";
   const status = ad?.status?.label ?? ad?.status?.id ?? "—";
   const campaignInfo = campaign ? `Campaign: "${campaign.name}" (#${campaign.id})` : "";
-  return `${index + 1}. [ID: ${id}] "${title}" | ${campaignInfo} | Status: ${status} | Views: ${row.views} | Clicks: ${row.clicks}`;
+  // Both columns are optional: the API sends them only when the account's table settings include them.
+  const size = row.bannerSize ? ` | Size: ${row.bannerSize}` : "";
+  const created = row.teaserCreateTime
+    ? ` | Created: ${new Date(row.teaserCreateTime * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`
+    : "";
+  return `${index + 1}. [ID: ${id}] "${title}" | ${campaignInfo} | Status: ${status}${size}${created} | Views: ${row.views} | Clicks: ${row.clicks}`;
 }
 
 const HTML_TAG_CODE_MAX_LENGTH = 32_768;

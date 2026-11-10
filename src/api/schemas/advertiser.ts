@@ -67,6 +67,8 @@ export const creativeRowSchema = z
       .optional(),
     views: z.string().optional().default("0"),
     clicks: z.string().optional().default("0"),
+    bannerSize: z.string().optional(),
+    teaserCreateTime: z.number().optional(),
   })
   .passthrough();
 
