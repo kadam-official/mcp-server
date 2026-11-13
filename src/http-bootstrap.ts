@@ -221,7 +221,7 @@ export async function bootstrapHttp(): Promise<void> {
             logger.warn({ cabinet }, "Bearer refused: impersonation required");
             sendJson(res, 403, {
               jsonrpc: "2.0",
-              error: { code: -32001, message: "Forbidden: impersonation required" },
+              error: { code: -32001, message: "Forbidden" },
               id: null,
             });
             return;
