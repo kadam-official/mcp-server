@@ -55,6 +55,9 @@ const envSchema = z.object({
   // Reference-resource behaviour.
   KADAM_STATIC_RESOURCES_ONLY: boolEnv,
   KADAM_OPTIONS_TTL_MS: z.coerce.number().int().min(1000).optional(),
+  // HTTP only: accept nothing but a manager-impersonation bearer, for a deployment
+  // that serves an embedded staff assistant and no direct client connections.
+  MCP_REQUIRE_IMPERSONATION: boolEnv,
 });
 
 export type Config = z.infer<typeof envSchema>;

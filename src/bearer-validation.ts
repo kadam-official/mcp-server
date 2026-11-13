@@ -33,6 +33,24 @@ export interface BearerVerdict {
   readonly access: SessionAccess;
 }
 
+/** What the HTTP transport answers for a verdict: proceed, 401, or 403. */
+export type BearerDecision = "ok" | "unauthorized" | "forbidden";
+
+/**
+ * Turns a verdict into the transport's answer. With `requireImpersonation` a
+ * bearer that is not a manager acting for the client is refused with 403: the key
+ * is valid, it just may not use this deployment. An unknown role (upstream blip,
+ * see {@link BearerVerdict}) is refused too — it cannot prove impersonation.
+ */
+export function authorizeBearer(
+  verdict: BearerVerdict,
+  requireImpersonation: boolean,
+): BearerDecision {
+  if (!verdict.accepted) return "unauthorized";
+  if (requireImpersonation && !verdict.access.impersonation) return "forbidden";
+  return "ok";
+}
+
 interface CacheEntry {
   readonly expiresAt: number;
   readonly access: SessionAccess;
