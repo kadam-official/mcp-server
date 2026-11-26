@@ -13,7 +13,7 @@ const MANAGER_ONLY_TOOLS = [
   "kadam_adv_get_creative_blocked_sources",
   "kadam_adv_get_filtered_audience_sources",
 ];
-const FULL_CATALOG = 80;
+const FULL_CATALOG = 81;
 const CLIENT_CATALOG = FULL_CATALOG - MANAGER_ONLY_TOOLS.length;
 
 vi.mock("../../src/logger.js", () => ({

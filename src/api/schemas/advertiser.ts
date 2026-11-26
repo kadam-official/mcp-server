@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { creativeScanResultsSchema } from "./materials.js";
 
 // Материальные схемы живут отдельным файлом: этот упирался в гейт размера.
 export * from "./materials.js";
@@ -55,6 +56,9 @@ export const creativeRowSchema = z
         title: z.string().optional(),
         text: z.string().optional(),
         status: z.object({ id: z.string(), label: z.string().optional() }).passthrough().optional(),
+        state: z.object({ id: z.string(), label: z.string().optional() }).passthrough().optional(),
+        reason: z.string().nullable().optional(),
+        scanResults: creativeScanResultsSchema.optional(),
       })
       .passthrough()
       .optional(),

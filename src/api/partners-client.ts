@@ -26,6 +26,7 @@ import {
   materialBulkJobSchema,
   creativeTestConversionSchema,
   creativeCopyResultSchema,
+  creativeBlockImagesSchema,
   paymentSystemsSchema,
   dayMoneyLimitSchema,
   campaignCreateResponseSchema,
@@ -46,6 +47,7 @@ import type {
   MaterialBulkJob,
   CreativeTestConversion,
   CreativeCopyResult,
+  CreativeBlockImage,
   CampaignRow,
   FolderRow,
   FolderView,
@@ -170,6 +172,19 @@ export class PartnersClient extends ExtendedStatsApiClient {
   async getCreativeTestConversion(creativeId: number): Promise<CreativeTestConversion> {
     const raw = await this.http.get(`/materials/${creativeId}/test-conversion`);
     return creativeTestConversionSchema.parse(raw);
+  }
+
+  /**
+   * Screenshots attached to a creative's block reason. The URL is built from the configured
+   * API base and the image id, so the server-sent label never decides the host.
+   */
+  async listCreativeBlockImages(creativeId: number): Promise<CreativeBlockImage[]> {
+    const raw = await this.http.get(`/materials/${creativeId}/blocked-images`);
+    const { images } = creativeBlockImagesSchema.parse(raw);
+    return images.map((image) => ({
+      id: image.id,
+      url: this.http.urlFor(`/block-images/${image.id}`),
+    }));
   }
 
   async getCampaignForecast(payload: Record<string, unknown>): Promise<CampaignForecastResult> {

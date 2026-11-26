@@ -3,6 +3,7 @@ import { listResponseSchema, reportConfigSchema } from "../../src/api/schemas/co
 import {
   campaignRowSchema,
   campaignBulkActionSchema,
+  creativeRowSchema,
   audienceRowSchema_,
   audienceDetailSchema,
   financeRowSchema,
@@ -460,5 +461,49 @@ describe("dayMoneyLimitSchema", () => {
 
   it("rejects a payload without a limit", () => {
     expect(() => dayMoneyLimitSchema.parse({ minimum: 50, currency: "usd" })).toThrow();
+  });
+});
+
+describe("creativeRowSchema (INV-M1, KUI-7838)", () => {
+  it("INV-M1: parses reason, state and scanResults of a blocked creative and keeps extra fields", () => {
+    const row = creativeRowSchema.parse({
+      ad: {
+        id: 7,
+        state: { id: "blocked", label: "Blocked" },
+        reason: "Malicious redirect",
+        blockReason: "Malicious redirect",
+        scanResults: {
+          redirectChain: "a.example → b.example",
+          flaggedDomain: "https://b.example/x",
+          flaggedDomains: [{ host: "b.example", url: "https://b.example/x" }],
+        },
+      },
+    });
+
+    expect(row.ad?.reason).toBe("Malicious redirect");
+    expect(row.ad?.state?.id).toBe("blocked");
+    expect(row.ad?.scanResults).toEqual({
+      redirectChain: "a.example → b.example",
+      flaggedDomain: "https://b.example/x",
+      flaggedDomains: [{ host: "b.example", url: "https://b.example/x" }],
+    });
+    expect((row.ad as Record<string, unknown>).blockReason).toBe("Malicious redirect");
+  });
+
+  it("INV-M1: fills missing scanResults fields with empty values", () => {
+    const row = creativeRowSchema.parse({ ad: { id: 7, scanResults: {} } });
+
+    expect(row.ad?.scanResults).toEqual({
+      redirectChain: "",
+      flaggedDomain: "",
+      flaggedDomains: [],
+    });
+  });
+
+  it("INV-M1: still parses a row from a backend without the new fields", () => {
+    const row = creativeRowSchema.parse({ ad: { id: 7, title: "Old" } });
+
+    expect(row.ad?.reason).toBeUndefined();
+    expect(row.ad?.scanResults).toBeUndefined();
   });
 });
