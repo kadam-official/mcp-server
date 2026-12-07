@@ -176,7 +176,7 @@ export const creativesModule: ToolModule = {
     wrapper.register(
       {
         name: "kadam_adv_create_creative",
-        description: `Create a creative. Accepts image/video as a URL or local file path. Required fields by type:
+        description: `Create a creative. Accepts image/video as a public http(s) URL (a local file path works only in the local stdio install). Required fields by type:
 - Push / In-Page Push: title, text, url, imageUrl (icon), mainImageUrl
 - Native: title, url, imageUrl (icon), mainImageUrl
 - Banner: url, imageUrl, sizeId
@@ -238,18 +238,20 @@ Use only one format per call. See kadam://reference/creative-formats for sizes a
           .string()
           .optional()
           .describe(
-            "Icon/image source: URL or local file path (push: 192x192+, native: 500x500+, banner: exact size)",
+            "Icon/image source: http(s) URL, or a local file path in the local stdio install only (push: 192x192+, native: 500x500+, banner: exact size)",
           ),
         mainImageUrl: z
           .string()
           .optional()
           .describe(
-            "Main/rectangle image source: URL or local path (push/inpage: 492x328+, native: 492x328+). Not needed for banner/video.",
+            "Main/rectangle image source: http(s) URL, or a local path in the local stdio install only (push/inpage: 492x328+, native: 492x328+). Not needed for banner/video.",
           ),
         videoUrl: z
           .string()
           .optional()
-          .describe("Video source: URL or local file path to MP4 (video campaigns only)"),
+          .describe(
+            "Video source: http(s) URL to MP4, or a local file path in the local stdio install only (video campaigns only)",
+          ),
         vastTagUrl: z
           .string()
           .optional()
@@ -259,7 +261,9 @@ Use only one format per call. See kadam://reference/creative-formats for sizes a
         html5ArchiveUrl: z
           .string()
           .optional()
-          .describe("HTML5 archive (.zip): URL or local file path (banner campaigns only)"),
+          .describe(
+            "HTML5 archive (.zip): http(s) URL, or a local file path in the local stdio install only (banner campaigns only)",
+          ),
         sizeId: z
           .number()
           .optional()

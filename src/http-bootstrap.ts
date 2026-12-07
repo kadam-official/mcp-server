@@ -11,6 +11,7 @@ import type { ToolCredentials } from "./middleware/tool-wrapper.js";
 import { assembleServer } from "./server-assembly.js";
 import { CLIENT_ACCESS, type SessionAccess } from "./types/access.js";
 import { logger } from "./logger.js";
+import { keyFingerprint } from "./utils/key-fingerprint.js";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -280,7 +281,12 @@ export async function bootstrapHttp(): Promise<void> {
                   lastActivity: Date.now(),
                 });
                 logger.info(
-                  { sessionId, cabinet, impersonation: access.impersonation },
+                  {
+                    sessionId,
+                    cabinet,
+                    impersonation: access.impersonation,
+                    keyFp: keyFingerprint(bearer),
+                  },
                   "New HTTP session created",
                 );
               },
