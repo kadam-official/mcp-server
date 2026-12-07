@@ -434,14 +434,14 @@ export class PartnersClient extends ExtendedStatsApiClient {
     params: Record<string, unknown>,
   ): Promise<ListResponse<Record<string, unknown>>> {
     const raw = await this.http.post("/stats/sites", params);
-    return listResponseSchema(z.record(z.unknown())).parse(raw);
+    return listResponseSchema(z.record(z.string(), z.unknown())).parse(raw);
   }
 
   async getConversionDetails(
     params: Record<string, unknown>,
   ): Promise<ListResponse<Record<string, unknown>>> {
     const raw = await this.http.post("/stats/conversions", params);
-    return listResponseSchema(z.record(z.unknown())).parse(raw);
+    return listResponseSchema(z.record(z.string(), z.unknown())).parse(raw);
   }
 
   // --- Dictionaries ---

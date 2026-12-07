@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ToolWrapper } from "../../middleware/tool-wrapper.js";
+import { closedObject, type ToolWrapper } from "../../middleware/tool-wrapper.js";
 import type { ToolModule } from "../../types/tool-module.js";
 import type { MaterialBulkEnqueued, MaterialBulkJob } from "../../api/schemas/advertiser.js";
 import { loadFile } from "../../utils/files.js";
@@ -139,7 +139,7 @@ export const creativeBulkModule: ToolModule = {
           .describe("Campaigns to create the creatives in"),
         items: z
           .array(
-            z.object({
+            closedObject({
               stagedId: z.string().describe("Staged image from kadam_adv_upload_bulk_images"),
               iconStagedId: z
                 .string()
