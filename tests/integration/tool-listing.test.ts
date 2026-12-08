@@ -115,6 +115,25 @@ describe("Tool listing integration", () => {
     });
   });
 
+  it("every input object with properties is published closed (additionalProperties: false)", async () => {
+    // The tools/list contract zod 3 + zod-to-json-schema published; zod 4 drops it unless asked.
+    const { client } = await createFullServer({ impersonation: true });
+    const result = await client.listTools();
+    const open: string[] = [];
+    const walk = (node: unknown, path: string): void => {
+      if (Array.isArray(node)) return node.forEach((n, i) => walk(n, `${path}/${i}`));
+      if (!node || typeof node !== "object") return;
+      const obj = node as Record<string, unknown>;
+      const props = obj.properties as Record<string, unknown> | undefined;
+      if (obj.type === "object" && props && Object.keys(props).length > 0) {
+        if (obj.additionalProperties !== false) open.push(path);
+      }
+      for (const [k, v] of Object.entries(obj)) walk(v, `${path}/${k}`);
+    };
+    result.tools!.forEach((t) => walk(t.inputSchema, t.name));
+    expect(open).toEqual([]);
+  });
+
   it("9 resources listed", async () => {
     const { client } = await createFullServer();
     const result = await client.listResources();

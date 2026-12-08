@@ -106,7 +106,7 @@ export const audienceDetailSchema = z
     expireDays: z.number().optional().default(0),
     audienceCode: z.string().nullable().optional(),
     linkedAudiencesIds: z.array(z.number()).optional().default([]),
-    linkedAudiences: z.record(z.string()).optional(),
+    linkedAudiences: z.record(z.string(), z.string()).optional(),
     usersIds: z.array(z.unknown()).nullable().optional().default(null),
     fp: z.union([z.object({ id: z.number(), name: z.string() }), z.boolean(), z.null()]).optional(),
     hasClicks: z.boolean().optional(),
@@ -114,7 +114,7 @@ export const audienceDetailSchema = z
     hasHolds: z.boolean().optional(),
     hasRejects: z.boolean().optional(),
     campaignsIds: z.array(z.union([z.number(), z.string().transform(Number)])).optional(),
-    campaigns: z.record(z.string()).optional(),
+    campaigns: z.record(z.string(), z.string()).optional(),
     extAudienceId: z.number().nullable().optional(),
   })
   .passthrough();
@@ -429,7 +429,7 @@ export const extendedBidSchema = z
 export type ExtendedBid = z.infer<typeof extendedBidSchema>;
 
 export const extendedBidsResultSchema = z
-  .object({ bids: z.record(z.array(extendedBidSchema)).default({}) })
+  .object({ bids: z.record(z.string(), z.array(extendedBidSchema)).default({}) })
   .passthrough();
 
 export const extendedBidsUpdateResponseSchema = z

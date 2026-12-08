@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ToolWrapper } from "../../middleware/tool-wrapper.js";
+import { closedObject, type ToolWrapper } from "../../middleware/tool-wrapper.js";
 import type { ToolModule } from "../../types/tool-module.js";
 import { formatEntityList, extractCellValue, clampPerPage } from "../../output-formatter.js";
 import { extractPagination } from "../../utils/pagination.js";
@@ -198,7 +198,7 @@ export const bidOptimizationModule: ToolModule = {
         campaignIds: z.string().min(1).describe("Comma-separated campaign IDs (CPC/CPM)"),
         bids: z
           .array(
-            z.object({
+            closedObject({
               pathIds: z
                 .array(z.number())
                 .min(2)
