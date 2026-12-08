@@ -2,6 +2,7 @@ import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/m
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { createToolLogger } from "../logger.js";
+import { keyFingerprint } from "../utils/key-fingerprint.js";
 import { AuthError } from "../errors.js";
 import { ApiError } from "../api/http-client.js";
 import type { Product } from "../types/tool-module.js";
@@ -82,6 +83,7 @@ export class ToolWrapper {
     }
 
     const log = createToolLogger(definition.name);
+    const keyFp = keyFingerprint(this.credentials.advKey ?? this.credentials.pubKey);
     const { product } = definition;
     const resolveCtx = () => this.resolveProductContext(product);
     const fmtErr = (e: unknown) => this.formatError(e);
@@ -99,14 +101,14 @@ export class ToolWrapper {
         )(parsed, ctx);
 
         const elapsed = Date.now() - startTime;
-        log.info({ elapsed, resultSize: result.length }, "Tool completed");
+        log.info({ elapsed, resultSize: result.length, keyFp }, "Tool completed");
 
         return { content: [{ type: "text" as const, text: result }] };
       } catch (error) {
         const elapsed = Date.now() - startTime;
         const message = fmtErr(error);
 
-        log.error({ elapsed, error: message }, "Tool failed");
+        log.error({ elapsed, error: message, keyFp }, "Tool failed");
 
         return {
           content: [{ type: "text" as const, text: message }],

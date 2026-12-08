@@ -99,7 +99,9 @@ export const creativeBulkModule: ToolModule = {
           .array(z.string())
           .min(1)
           .max(50)
-          .describe("Image URLs or local file paths to stage"),
+          .describe(
+            "Image http(s) URLs to stage (local file paths work only in the local stdio install)",
+          ),
         idempotencyKey: z
           .string()
           .optional()

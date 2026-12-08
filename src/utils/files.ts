@@ -1,5 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
+import { getConfig } from "../config.js";
+import { fetchRemote } from "./remote-fetch.js";
 
 export interface LoadedFile {
   blob: Blob;
@@ -12,9 +14,25 @@ function isLocalPath(source: string): boolean {
   return source.startsWith("/") || source.startsWith("~") || source.startsWith("file://");
 }
 
+function isHttpUrl(source: string): boolean {
+  return /^https?:\/\//i.test(source);
+}
+
+/**
+ * Load an upload source. The hosted (http) server only downloads public http(s) URLs:
+ * a local path would read the server's own disk and a private address would reach its
+ * network (DS-1671). The local (stdio) install keeps reading local files.
+ */
 export async function loadFile(source: string): Promise<LoadedFile> {
+  const hosted = getConfig().MCP_TRANSPORT === "http";
   let buffer: ArrayBuffer;
   let filename: string;
+
+  if (hosted && !isHttpUrl(source)) {
+    throw new Error(
+      "Local file paths are not accepted by the hosted Kadam MCP server; pass a public http(s) URL",
+    );
+  }
 
   if (isLocalPath(source)) {
     const filePath = source.startsWith("file://")
@@ -31,11 +49,7 @@ export async function loadFile(source: string): Promise<LoadedFile> {
     );
     filename = basename(filePath);
   } else {
-    const response = await fetch(source);
-    if (!response.ok) {
-      throw new Error(`Failed to download file from ${source}: HTTP ${response.status}`);
-    }
-    buffer = await response.arrayBuffer();
+    buffer = await fetchRemote(source, { allowPrivateNetwork: !hosted });
     const urlPath = new URL(source).pathname;
     filename = urlPath.split("/").pop() || "file";
   }
