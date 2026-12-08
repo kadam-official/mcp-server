@@ -43,6 +43,22 @@ export interface ToolCredentials {
 
 type ContextForProduct<P extends Product> = P extends "advertiser" ? AdvContext : PubContext;
 
+/**
+ * Object schema that tools/list publishes with `additionalProperties: false`.
+ * Zod 3 (via zod-to-json-schema) emitted it for every object; zod 4 drops it for
+ * input schemas, so clients would see the tool contract loosen. Parsing is
+ * unchanged: unknown keys are still stripped. Use it for objects nested in a
+ * tool's input; top-level shapes get it in `register`.
+ */
+export function closedObject<TShape extends z.ZodRawShape>(shape: TShape) {
+  return z.object(shape).meta({ additionalProperties: false });
+}
+
+/** A tool without arguments stays open, as zod 3 published it. */
+function closedInputSchema(shape: z.ZodRawShape): z.ZodObject {
+  return Object.keys(shape).length === 0 ? z.object(shape) : closedObject(shape);
+}
+
 export class ToolWrapper {
   constructor(
     private readonly server: McpServer,
@@ -59,7 +75,7 @@ export class ToolWrapper {
   register<TShape extends z.ZodRawShape, P extends Product>(
     definition: ToolDefinition & { product: P },
     schema: TShape,
-    handler: ToolHandler<z.objectOutputType<TShape, z.ZodTypeAny>, ContextForProduct<P>>,
+    handler: ToolHandler<z.infer<z.ZodObject<TShape>>, ContextForProduct<P>>,
   ): void {
     if (!satisfiesRequirement(this.access, definition.requires)) {
       return;
@@ -79,7 +95,7 @@ export class ToolWrapper {
         const ctx = resolveCtx();
 
         const result = await (
-          handler as ToolHandler<z.objectOutputType<TShape, z.ZodTypeAny>, AdvContext | PubContext>
+          handler as ToolHandler<z.infer<z.ZodObject<TShape>>, AdvContext | PubContext>
         )(parsed, ctx);
 
         const elapsed = Date.now() - startTime;
@@ -103,10 +119,10 @@ export class ToolWrapper {
       definition.name,
       {
         description: definition.description,
-        inputSchema: schema,
+        inputSchema: closedInputSchema(schema),
         annotations: definition.annotations,
       },
-      callback as ToolCallback<TShape>,
+      callback as ToolCallback<z.ZodObject>,
     );
   }
 

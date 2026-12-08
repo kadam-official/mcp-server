@@ -18,7 +18,7 @@ export class ExtendedStatsApiClient extends AutorulesApiClient {
     params: Record<string, unknown>,
   ): Promise<ListResponse<Record<string, unknown>>> {
     const raw = await this.http.post("/stats/extended", params);
-    return listResponseSchema(z.record(z.unknown())).parse(raw);
+    return listResponseSchema(z.record(z.string(), z.unknown())).parse(raw);
   }
 
   async listExtendedBids(campaignIds: number[]): Promise<Record<string, ExtendedBid[]>> {

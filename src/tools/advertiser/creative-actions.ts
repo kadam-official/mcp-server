@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ToolWrapper } from "../../middleware/tool-wrapper.js";
+import { closedObject, type ToolWrapper } from "../../middleware/tool-wrapper.js";
 import type { ToolModule } from "../../types/tool-module.js";
 import {
   formatMaterialBulkResult,
@@ -93,7 +93,7 @@ export const creativeActionsModule: ToolModule = {
           .describe("Comma-separated creative IDs. All must be the same format"),
         targets: z
           .array(
-            z.object({
+            closedObject({
               campaignId: z.number().int().positive(),
               url: z
                 .string()
@@ -175,7 +175,7 @@ export const creativeActionsModule: ToolModule = {
           .describe("Comma-separated creative IDs. All must belong to the same campaign"),
         bids: z
           .array(
-            z.object({
+            closedObject({
               bid: z.number().positive().describe("Bid in the account currency"),
               countries: z
                 .array(z.number().int().positive())

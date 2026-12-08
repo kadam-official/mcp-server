@@ -81,7 +81,7 @@ describe("campaign-actions tools", () => {
       arguments: { id: 31, name: "Settings only", folderId: 100, creatives: "none" },
     });
 
-    expect(getTextFromResult(result)).toContain("received 'none'");
+    expect(getTextFromResult(result)).toContain('expected one of "all"|"active" at creatives');
     expect(api.copyCampaign).not.toHaveBeenCalled();
   });
 
