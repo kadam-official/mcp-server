@@ -30,7 +30,8 @@ Kadam MCP Server — Ad network management for advertisers and publishers.
 - Image uploads via a public http(s) URL (local file paths work only in the local stdio install); max 5MB
 - All list/stats tools: max 100 rows per page; use pagination for large datasets
 - Output hard limit: 50KB per response; use filters to narrow results
-- The tool catalog matches the key's role: manager-only tools (bulk URL replace, Easy Start, blocked traffic sources, filtered audience sources) and manager-only campaign fields (hasCorrectPostback, isDirectTrafficPriority, allowMultiAds) exist only when a Kadam manager acts for the client; a plain client key never sees them
+- The tool catalog matches the key's role: manager-only tools (bulk URL replace, Easy Start, filtered audience sources) and manager-only campaign fields (hasCorrectPostback, isDirectTrafficPriority, allowMultiAds) exist only when a Kadam manager acts for the client; a plain client key never sees them
+- Restrictions (kadam_adv_get_blocked_traffic_sources, kadam_adv_get_creative_blocked_sources) are listed for every session: a manager gets the breakdown by traffic source, an advertiser with Tag-based restrictions enabled gets tags, how to fix them and lost traffic without sources, other accounts get an error explaining the flag. Never name traffic sources to the advertiser
 `;
 
 /**

@@ -1,5 +1,6 @@
 import type { HttpClient } from "../../src/api/http-client.js";
 import { PartnersClient } from "../../src/api/partners-client.js";
+import { ADVERTISER_VIEW, INTERNAL_VIEW } from "../helpers/restrictions-fixtures.js";
 
 describe("PartnersClient", () => {
   it("moves campaigns through the v1 bulk endpoint and parses the response", async () => {
@@ -32,5 +33,20 @@ describe("PartnersClient", () => {
     const client = new PartnersClient(http);
 
     await expect(client.moveCampaigns([1], 7)).rejects.toThrow();
+  });
+
+  it("reads both views of a creative's restrictions", async () => {
+    const http = {
+      get: vi.fn().mockResolvedValueOnce(ADVERTISER_VIEW).mockResolvedValueOnce(INTERNAL_VIEW),
+    } as unknown as HttpClient;
+    const client = new PartnersClient(http);
+
+    const advertiser = await client.getCreativeBlockedSsps(970711);
+    const internal = await client.getCampaignBlockedSsps(12);
+
+    expect(http.get).toHaveBeenNthCalledWith(1, "/materials/970711/blocked-ssps");
+    expect(http.get).toHaveBeenNthCalledWith(2, "/campaigns/12/blocked-ssps");
+    expect(advertiser.view).toBe("advertiser");
+    expect(internal.view).toBe("internal");
   });
 });
