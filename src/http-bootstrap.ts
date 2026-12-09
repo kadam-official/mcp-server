@@ -4,7 +4,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import { ClientPool } from "./api/client-pool.js";
-import { BearerValidator } from "./bearer-validation.js";
+import { authorizeBearer, BearerValidator } from "./bearer-validation.js";
 import { getConfig, type Config } from "./config.js";
 import { isSessionAuthorized, sessionCredentials, type CabinetType } from "./http-session.js";
 import type { ToolCredentials } from "./middleware/tool-wrapper.js";
@@ -215,7 +215,19 @@ export async function bootstrapHttp(): Promise<void> {
         if (method !== "DELETE") {
           const verdict = await bearerValidator.validate(bearer, cabinet);
           access = verdict.access;
-          if (!verdict.accepted) {
+          const decision = authorizeBearer(verdict, config.MCP_REQUIRE_IMPERSONATION);
+          if (decision === "forbidden") {
+            // 403, not 401: the key is valid, so a re-auth hint would only loop an
+            // OAuth client through consent again.
+            logger.warn({ cabinet }, "Bearer refused: impersonation required");
+            sendJson(res, 403, {
+              jsonrpc: "2.0",
+              error: { code: -32001, message: "Forbidden" },
+              id: null,
+            });
+            return;
+          }
+          if (decision === "unauthorized") {
             const rmDomain = mcpDomain(config, cabinet);
             res.writeHead(401, {
               "WWW-Authenticate": `Bearer resource_metadata="${rmDomain}/.well-known/oauth-protected-resource"`,
