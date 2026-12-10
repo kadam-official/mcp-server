@@ -48,6 +48,33 @@ describe("campaign-actions tools", () => {
     expect(text).toContain("4 copied");
   });
 
+  it("copy_campaign sends the new landing URL only when given", async () => {
+    const { client, mockApi } = await createToolClient(campaignActionsModule);
+    const api = mockApi as MockPartnersClient;
+    api.copyCampaign.mockResolvedValue({
+      id: 321,
+      successful: 1,
+      failed: 0,
+      errors: [],
+      bidsJobId: null,
+    } as never);
+
+    await client.callTool({
+      name: "kadam_adv_copy_campaign",
+      arguments: { id: 31, name: "New URL", folderId: 100, url: "https://пример.рф/a" },
+    });
+    expect(api.copyCampaign).toHaveBeenLastCalledWith(
+      31,
+      expect.objectContaining({ url: "https://пример.рф/a" }),
+    );
+
+    await client.callTool({
+      name: "kadam_adv_copy_campaign",
+      arguments: { id: 31, name: "Same URL", folderId: 100 },
+    });
+    expect(api.copyCampaign.mock.calls.at(-1)?.[1]).not.toHaveProperty("url");
+  });
+
   it("copy_campaign with creatives=active sends mode active", async () => {
     const { client, mockApi } = await createToolClient(campaignActionsModule);
     const api = mockApi as MockPartnersClient;

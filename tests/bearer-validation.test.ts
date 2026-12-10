@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { BearerValidator } from "../src/bearer-validation.js";
+import { authorizeBearer, BearerValidator } from "../src/bearer-validation.js";
 import { ApiError } from "../src/api/http-client.js";
 import type { ClientPool } from "../src/api/client-pool.js";
 
@@ -114,5 +114,41 @@ describe("BearerValidator", () => {
     expect(v.size).toBe(1);
     v.prune(Date.now() + 2000); // past the 1s TTL
     expect(v.size).toBe(0);
+  });
+});
+
+describe("authorizeBearer", () => {
+  const client = { impersonation: false };
+  const manager = { impersonation: true };
+
+  it.each([
+    [
+      "rejected key is unauthorized whatever the setting",
+      { accepted: false, access: client },
+      true,
+      "unauthorized",
+    ],
+    ["setting off: a client key passes", { accepted: true, access: client }, false, "ok"],
+    [
+      "setting on: a client key is forbidden",
+      { accepted: true, access: client },
+      true,
+      "forbidden",
+    ],
+    // An upstream blip yields accepted + CLIENT_ACCESS (see BearerValidator).
+    [
+      "setting on: unknown role after an upstream blip is forbidden",
+      { accepted: true, access: client },
+      true,
+      "forbidden",
+    ],
+    ["setting on: an impersonation key passes", { accepted: true, access: manager }, true, "ok"],
+  ] as const)("invariant 3: %s", (_name, verdict, requireImpersonation, expected) => {
+    expect(authorizeBearer(verdict, requireImpersonation)).toBe(expected);
+  });
+
+  it("invariant 3: an upstream blip under the setting ends forbidden end to end", async () => {
+    const v = new BearerValidator(fakePool(() => Promise.reject(new Error("ETIMEDOUT"))));
+    expect(authorizeBearer(await v.validate("k", "adv"), true)).toBe("forbidden");
   });
 });

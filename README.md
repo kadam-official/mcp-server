@@ -111,13 +111,14 @@ This is a catalog hint, not a gate: the Kadam API enforces the same rule on ever
 
 For server-side deployment serving multiple users:
 
-| Variable           | Required | Description                                                       |
-| ------------------ | -------- | ----------------------------------------------------------------- |
-| `MCP_TRANSPORT`    | No       | `"stdio"` (default) or `"http"`                                   |
-| `MCP_HTTP_PORT`    | No       | HTTP port (default: `8080`)                                       |
-| `MCP_HTTP_HOST`    | No       | Bind address (default: `0.0.0.0`)                                 |
-| `KADAM_ADV_DOMAIN` | No       | Advertiser domain for PRM (default: `https://partners.kadam.net`) |
-| `KADAM_PUB_DOMAIN` | No       | Publisher domain for PRM (default: `https://pub.kadam.net`)       |
+| Variable                    | Required | Description                                                                                               |
+| --------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| `MCP_TRANSPORT`             | No       | `"stdio"` (default) or `"http"`                                                                           |
+| `MCP_HTTP_PORT`             | No       | HTTP port (default: `8080`)                                                                               |
+| `MCP_HTTP_HOST`             | No       | Bind address (default: `0.0.0.0`)                                                                         |
+| `KADAM_ADV_DOMAIN`          | No       | Advertiser domain for PRM (default: `https://partners.kadam.net`)                                         |
+| `KADAM_PUB_DOMAIN`          | No       | Publisher domain for PRM (default: `https://pub.kadam.net`)                                               |
+| `MCP_REQUIRE_IMPERSONATION` | No       | `true`/`1`: accept only a manager acting for the client; any other valid key gets HTTP 403 (default: off) |
 
 ```bash
 docker run -d --name kadam-mcp \

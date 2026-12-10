@@ -2,6 +2,7 @@ import type { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/m
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { createToolLogger } from "../logger.js";
+import { keyFingerprint } from "../utils/key-fingerprint.js";
 import { AuthError } from "../errors.js";
 import { ApiError } from "../api/http-client.js";
 import type { Product } from "../types/tool-module.js";
@@ -43,6 +44,22 @@ export interface ToolCredentials {
 
 type ContextForProduct<P extends Product> = P extends "advertiser" ? AdvContext : PubContext;
 
+/**
+ * Object schema that tools/list publishes with `additionalProperties: false`.
+ * Zod 3 (via zod-to-json-schema) emitted it for every object; zod 4 drops it for
+ * input schemas, so clients would see the tool contract loosen. Parsing is
+ * unchanged: unknown keys are still stripped. Use it for objects nested in a
+ * tool's input; top-level shapes get it in `register`.
+ */
+export function closedObject<TShape extends z.ZodRawShape>(shape: TShape) {
+  return z.object(shape).meta({ additionalProperties: false });
+}
+
+/** A tool without arguments stays open, as zod 3 published it. */
+function closedInputSchema(shape: z.ZodRawShape): z.ZodObject {
+  return Object.keys(shape).length === 0 ? z.object(shape) : closedObject(shape);
+}
+
 export class ToolWrapper {
   constructor(
     private readonly server: McpServer,
@@ -66,6 +83,7 @@ export class ToolWrapper {
     }
 
     const log = createToolLogger(definition.name);
+    const keyFp = keyFingerprint(this.credentials.advKey ?? this.credentials.pubKey);
     const { product } = definition;
     const resolveCtx = () => this.resolveProductContext(product);
     const fmtErr = (e: unknown) => this.formatError(e);
@@ -83,14 +101,14 @@ export class ToolWrapper {
         )(parsed, ctx);
 
         const elapsed = Date.now() - startTime;
-        log.info({ elapsed, resultSize: result.length }, "Tool completed");
+        log.info({ elapsed, resultSize: result.length, keyFp }, "Tool completed");
 
         return { content: [{ type: "text" as const, text: result }] };
       } catch (error) {
         const elapsed = Date.now() - startTime;
         const message = fmtErr(error);
 
-        log.error({ elapsed, error: message }, "Tool failed");
+        log.error({ elapsed, error: message, keyFp }, "Tool failed");
 
         return {
           content: [{ type: "text" as const, text: message }],
@@ -103,10 +121,10 @@ export class ToolWrapper {
       definition.name,
       {
         description: definition.description,
-        inputSchema: schema,
+        inputSchema: closedInputSchema(schema),
         annotations: definition.annotations,
       },
-      callback as ToolCallback<TShape>,
+      callback as ToolCallback<z.ZodObject>,
     );
   }
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ToolWrapper } from "../../middleware/tool-wrapper.js";
+import { closedObject, type ToolWrapper } from "../../middleware/tool-wrapper.js";
 import type { ToolModule } from "../../types/tool-module.js";
 import { formatEntityList } from "../../output-formatter.js";
 import { AUTORULE_TYPE_MAP, AUTORULE_TYPE_NAME } from "../../utils/status-actions.js";
@@ -26,7 +26,7 @@ const RULE_ACTION = [
   "dayLimitIncrease",
 ] as const;
 
-const conditionSchema = z.object({
+const conditionSchema = closedObject({
   metric: z.enum(RULE_METRIC),
   match: z.enum(RULE_MATCH),
   value: z.number(),

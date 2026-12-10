@@ -126,6 +126,13 @@ export const campaignActionsModule: ToolModule = {
           .string()
           .optional()
           .describe("Comma-separated ISO country codes the new bid applies to (e.g. 'US,DE')"),
+        url: z
+          .string()
+          .url()
+          .optional()
+          .describe(
+            "New landing URL for the copy. Applied to the campaign and to every copied creative. Default: the source URL is kept",
+          ),
         targetType: z
           .enum(["push", "inpage_push"])
           .optional()
@@ -155,6 +162,7 @@ export const campaignActionsModule: ToolModule = {
         payload.mode = args.creatives ?? "all";
         if (args.copyAutorules != null) payload.copyAutorules = args.copyAutorules;
         if (args.copySiteBids != null) payload.copyBids = args.copySiteBids;
+        if (args.url != null) payload.url = args.url;
         if (args.targetType != null)
           payload.targetCampaignType = CAMPAIGN_TYPE_MAP[args.targetType];
 

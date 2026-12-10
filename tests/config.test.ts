@@ -88,4 +88,16 @@ describe("config", () => {
     const config2 = getConfig();
     expect(config2.KADAM_ADV_API_KEY).toBe("second-key");
   });
+
+  it.each([
+    [undefined, false],
+    ["true", true],
+    ["1", true],
+    ["false", false],
+  ] as const)("invariant 4: MCP_REQUIRE_IMPERSONATION=%s reads as %s", async (value, expected) => {
+    if (value === undefined) delete process.env.MCP_REQUIRE_IMPERSONATION;
+    else process.env.MCP_REQUIRE_IMPERSONATION = value;
+    const { getConfig } = await import("../src/config.js");
+    expect(getConfig().MCP_REQUIRE_IMPERSONATION).toBe(expected);
+  });
 });
