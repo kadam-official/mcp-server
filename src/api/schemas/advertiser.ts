@@ -279,10 +279,7 @@ export const folderBulkActionResultSchema = z
 
 export type FolderBulkActionResult = z.infer<typeof folderBulkActionResultSchema>;
 
-/**
- * Bulk campaign actions (activate/pause/archive/restore/delete/move) report each campaign separately:
- * a campaign the backend refused still arrives inside a 200 with `success: false`.
- */
+/** Bulk campaign actions report each campaign separately: a refused campaign still arrives inside a 200 with `success: false`. */
 export const campaignBulkActionSchema = z
   .object({
     campaigns: z.array(z.object({ id: z.number(), success: z.boolean() }).passthrough()),
