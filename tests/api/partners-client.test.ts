@@ -33,4 +33,22 @@ describe("PartnersClient", () => {
 
     await expect(client.moveCampaigns([1], 7)).rejects.toThrow();
   });
+
+  it("posts the extended stats params as the request body unchanged", async () => {
+    const http = {
+      post: vi.fn().mockResolvedValue({ rows: [], totalRows: 0 }),
+    } as unknown as HttpClient;
+    const client = new PartnersClient(http);
+    const params = {
+      campaignIds: [100],
+      filters: { dateFrom: "2026-12-01", dateTo: "2026-12-10", conversionDateBase: "auction" },
+      page: 1,
+      perPage: 25,
+      sort: { views: "desc" },
+    };
+
+    await client.getExtendedStats(params);
+
+    expect(http.post).toHaveBeenCalledWith("/stats/extended", params);
+  });
 });

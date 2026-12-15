@@ -5,6 +5,7 @@ import {
 } from "../../helpers/tool-client.js";
 import { bidOptimizationModule } from "../../../src/tools/advertiser/bid-optimization.js";
 import { resetConfig } from "../../../src/config.js";
+import { ApiError } from "../../../src/api/http-client.js";
 
 vi.mock("../../../src/logger.js", () => ({
   logger: { child: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }) },
@@ -117,6 +118,90 @@ describe("bid-optimization tools", () => {
 
     const [params] = api.getExtendedStats.mock.calls[0]!;
     expect(params).toMatchObject({ campaignIds: [100, 101], sort: { clicks: "asc" } });
+  });
+
+  it("get_extended_stats leaves conversionDateBase out of filters when it is not given", async () => {
+    const { client, mockApi } = await createToolClient(bidOptimizationModule);
+    const api = mockApi as MockPartnersClient;
+    api.getExtendedStats.mockResolvedValue({ rows: [], totalRows: 0, page: 1, perPage: 25 });
+
+    await client.callTool({
+      name: "kadam_adv_get_extended_stats",
+      arguments: { campaignIds: "100", dateFrom: "2026-12-01", dateTo: "2026-12-10" },
+    });
+
+    const [params] = api.getExtendedStats.mock.calls[0]!;
+    expect((params as { filters: unknown }).filters).toEqual({
+      dateFrom: "2026-12-01",
+      dateTo: "2026-12-10",
+    });
+  });
+
+  it.each(["auction", "event"] as const)(
+    "get_extended_stats passes conversionDateBase=%s inside filters",
+    async (mode) => {
+      const { client, mockApi } = await createToolClient(bidOptimizationModule);
+      const api = mockApi as MockPartnersClient;
+      api.getExtendedStats.mockResolvedValue({ rows: [], totalRows: 0, page: 1, perPage: 25 });
+
+      await client.callTool({
+        name: "kadam_adv_get_extended_stats",
+        arguments: {
+          campaignIds: "100",
+          dateFrom: "2026-12-01",
+          dateTo: "2026-12-10",
+          conversionDateBase: mode,
+        },
+      });
+
+      const [params] = api.getExtendedStats.mock.calls[0]!;
+      expect((params as { filters: unknown }).filters).toEqual({
+        dateFrom: "2026-12-01",
+        dateTo: "2026-12-10",
+        conversionDateBase: mode,
+      });
+      expect(params).not.toHaveProperty("conversionDateBase");
+    },
+  );
+
+  it.each(["postback", "Auction", ""])(
+    "get_extended_stats refuses conversionDateBase=%j before any request",
+    async (mode) => {
+      const { client, mockApi } = await createToolClient(bidOptimizationModule);
+      const api = mockApi as MockPartnersClient;
+
+      const result = await client.callTool({
+        name: "kadam_adv_get_extended_stats",
+        arguments: { campaignIds: "100", conversionDateBase: mode },
+      });
+
+      expect(result.isError).toBe(true);
+      expect(getTextFromResult(result)).toContain("conversionDateBase");
+      expect(api.getExtendedStats).not.toHaveBeenCalled();
+    },
+  );
+
+  it("get_extended_stats shows the API's dateFrom refusal of an auction-mode period", async () => {
+    const { client, mockApi } = await createToolClient(bidOptimizationModule);
+    const api = mockApi as MockPartnersClient;
+    api.getExtendedStats.mockRejectedValue(
+      new ApiError("dateFrom: Auction date data is available from 2026-11-16", 422),
+    );
+
+    const result = await client.callTool({
+      name: "kadam_adv_get_extended_stats",
+      arguments: {
+        campaignIds: "100",
+        dateFrom: "2026-10-01",
+        dateTo: "2026-12-10",
+        conversionDateBase: "auction",
+      },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(getTextFromResult(result)).toBe(
+      "Validation error: dateFrom: Auction date data is available from 2026-11-16",
+    );
   });
 
   it("list_extended_bids flattens and paginates the per-campaign bid map", async () => {
