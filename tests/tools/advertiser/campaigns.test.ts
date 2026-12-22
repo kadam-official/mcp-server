@@ -1373,12 +1373,47 @@ describe("INV-M2: block details of a clickunder campaign in list_campaigns (KUI-
     ["absent", {}],
     ["null", { scanResults: null }],
     ["empty", { scanResults: { redirectChain: " ", flaggedDomain: "", flaggedDomains: [] } }],
-  ])("INV-M2: a campaign with %s scan results prints as before", async (_, extra) => {
-    const text = await listText([campaignRow(extra)]);
+  ])(
+    "INV-M2: a clickunder without a reason and with %s scan results prints as before",
+    async (_, extra) => {
+      const text = await listText([campaignRow({ reason: null, ...extra })]);
+
+      expect(text).toMatch(/\[ID: 41\].*Creatives: 0\/0$/m);
+      expect(text).not.toContain("Block reason");
+      expect(text).not.toContain("Redirect chain");
+      expect(text).not.toContain("Flagged domain");
+    },
+  );
+
+  it.each([
+    ["absent", {}],
+    ["null", { scanResults: null }],
+    ["empty", { scanResults: { redirectChain: " ", flaggedDomain: "", flaggedDomains: [] } }],
+  ])(
+    "INV-M2: a blocked clickunder with %s scan results still prints its block reason",
+    async (_, extra) => {
+      const text = await listText([campaignRow(extra)]);
+
+      expect(text).toMatch(/\[ID: 41\].*Creatives: 0\/0 \| Block reason: "Malicious redirect"$/m);
+      expect(quotedValue(text, "Block reason")).toBe("Malicious redirect");
+      expect(text).not.toContain("Redirect chain");
+      expect(text).not.toContain("Flagged domain");
+    },
+  );
+
+  it("INV-M2: a blank reason without scan results prints as before", async () => {
+    const text = await listText([campaignRow({ reason: "  " })]);
 
     expect(text).toMatch(/\[ID: 41\].*Creatives: 0\/0$/m);
     expect(text).not.toContain("Block reason");
-    expect(text).not.toContain("Redirect chain");
-    expect(text).not.toContain("Flagged domain");
+  });
+
+  it("INV-M2: another campaign type with a reason only prints as before", async () => {
+    const text = await listText([
+      campaignRow({ name: "Push", type: { id: "push", label: "Push" } }),
+    ]);
+
+    expect(text).toMatch(/\[ID: 41\] "Push" \(Push, Blocked\).*Creatives: 0\/0$/m);
+    expect(text).not.toContain("Block reason");
   });
 });

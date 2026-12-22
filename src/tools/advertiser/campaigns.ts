@@ -41,11 +41,15 @@ function formatBulkActionResult(
 function formatCampaignRow(row: CampaignRow, index: number): string {
   const c = row.campaign;
   const line = `${index + 1}. [ID: ${c.id}] "${c.name}" (${c.type?.label ?? c.type?.id}, ${c.state?.label ?? c.state?.id}) Budget: ${row.dayMoneyLimit}/day | Model: ${c.model} | Creatives: ${c.active}/${c.total}`;
-  // KUI-7838: a clickunder is not listed as a creative, so a blocked one carries the scan
-  // results on its campaign row. Rows without them print exactly as before.
+  // KUI-7838: a clickunder is not listed as a creative, so a blocked one carries its block
+  // reason and scan results on its campaign row; the reason alone is printed too. Other
+  // campaign types print block details only with scan results, exactly as before.
   const scan = c.scanResults;
   const hasScan = Boolean(scan?.redirectChain.trim() || scan?.flaggedDomain.trim());
-  return hasScan ? [line, ...formatCreativeBlockDetails(c)].join(" | ") : line;
+  const hasClickunderReason = c.type.id === "clickunder" && Boolean(c.reason?.trim());
+  return hasScan || hasClickunderReason
+    ? [line, ...formatCreativeBlockDetails(c)].join(" | ")
+    : line;
 }
 
 const CONNECTION_TYPE_MAP: Record<string, number> = {
