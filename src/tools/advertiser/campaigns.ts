@@ -13,6 +13,7 @@ import {
 import type { CampaignBulkAction, CampaignRow } from "../../api/schemas/advertiser.js";
 import { flattenCategoryIds } from "../../api/options-registry.js";
 import type { OptionsRegistry, CampaignOptions } from "../../api/options-registry.js";
+import { formatCreativeBlockDetails } from "../../utils/creative-block-details.js";
 
 /**
  * Bulk actions answer with HTTP 200 even when the backend refused some campaigns, so the
@@ -39,7 +40,12 @@ function formatBulkActionResult(
 
 function formatCampaignRow(row: CampaignRow, index: number): string {
   const c = row.campaign;
-  return `${index + 1}. [ID: ${c.id}] "${c.name}" (${c.type?.label ?? c.type?.id}, ${c.state?.label ?? c.state?.id}) Budget: ${row.dayMoneyLimit}/day | Model: ${c.model} | Creatives: ${c.active}/${c.total}`;
+  const line = `${index + 1}. [ID: ${c.id}] "${c.name}" (${c.type?.label ?? c.type?.id}, ${c.state?.label ?? c.state?.id}) Budget: ${row.dayMoneyLimit}/day | Model: ${c.model} | Creatives: ${c.active}/${c.total}`;
+  // KUI-7838: a clickunder is not listed as a creative, so a blocked one carries the scan
+  // results on its campaign row. Rows without them print exactly as before.
+  const scan = c.scanResults;
+  const hasScan = Boolean(scan?.redirectChain.trim() || scan?.flaggedDomain.trim());
+  return hasScan ? [line, ...formatCreativeBlockDetails(c)].join(" | ") : line;
 }
 
 const CONNECTION_TYPE_MAP: Record<string, number> = {
@@ -750,7 +756,9 @@ export const campaignsModule: ToolModule = {
       {
         name: "kadam_adv_list_campaigns",
         description:
-          "List advertiser campaigns with pagination. Filter by campaign group (folderId), status, type, date range, or search query.",
+          "List advertiser campaigns with pagination. Filter by campaign group (folderId), status, type, date range, or search query. " +
+          "A blocked clickunder campaign also shows its block reason, redirect chain and flagged domain " +
+          "(quoted, each cut to 300 characters).",
         product: "advertiser",
         annotations: { title: "List campaigns", readOnlyHint: true },
       },

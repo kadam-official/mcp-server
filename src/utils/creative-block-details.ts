@@ -1,4 +1,4 @@
-import type { CreativeRow } from "../api/schemas/advertiser.js";
+import type { CreativeScanResults } from "../api/schemas/advertiser.js";
 
 /**
  * Block reasons are moderator text, redirect chains and flagged URLs are controlled by whoever
@@ -19,11 +19,17 @@ export function quoteUntrusted(text: string, maxLength = UNTRUSTED_TEXT_MAX_LENG
   );
 }
 
-/** Row fragments for a blocked creative; empty when the row carries no block details. */
-export function formatCreativeBlockDetails(ad: CreativeRow["ad"]): string[] {
+/** The block fields a creative (`ad`) and a clickunder campaign row share. */
+export interface BlockDetailsSource {
+  reason?: string | null;
+  scanResults?: CreativeScanResults | null;
+}
+
+/** Row fragments for a blocked creative or campaign; empty when the row carries no block details. */
+export function formatCreativeBlockDetails(entity: BlockDetailsSource | undefined): string[] {
   const parts: string[] = [];
-  const reason = ad?.reason?.trim();
-  const scan = ad?.scanResults;
+  const reason = entity?.reason?.trim();
+  const scan = entity?.scanResults;
 
   if (reason) parts.push(`Block reason: ${quoteUntrusted(reason)}`);
   if (scan?.redirectChain.trim()) {

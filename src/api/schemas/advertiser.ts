@@ -17,6 +17,7 @@ export const campaignRowSchema = z
         active: z.number().optional().default(0),
         total: z.number().optional().default(0),
         reason: z.string().nullable().optional(),
+        scanResults: creativeScanResultsSchema.nullable().optional(),
         url: z.string().optional().default(""),
       })
       .passthrough(),

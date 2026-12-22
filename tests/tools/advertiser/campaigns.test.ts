@@ -1306,3 +1306,79 @@ describe("campaigns tools", () => {
     expect(text).toContain("x1.5");
   });
 });
+
+describe("INV-M2: block details of a clickunder campaign in list_campaigns (KUI-7838)", () => {
+  const SCAN = {
+    redirectChain: "click.example.com → land.example.com",
+    flaggedDomain: "https://land.example.com/offer",
+    flaggedDomains: [{ host: "land.example.com", url: "https://land.example.com/offer" }],
+  };
+
+  function campaignRow(campaign: Record<string, unknown>) {
+    return {
+      campaign: {
+        id: 41,
+        name: "Clickunder",
+        state: { id: "blocked", label: "Blocked" },
+        type: { id: "clickunder", label: "Clickunder" },
+        folder: { id: 1, name: "Default" },
+        model: "CPM",
+        active: 0,
+        total: 0,
+        reason: "Malicious redirect",
+        url: "https://example.com",
+        ...campaign,
+      },
+      dayMoneyLimit: "100",
+      views: "0",
+      clicks: "0",
+      moneyOut: "0",
+    };
+  }
+
+  async function listText(rows: unknown[]): Promise<string> {
+    const { client, mockApi } = await createToolClient(campaignsModule);
+    const api = mockApi as MockPartnersClient;
+    api.listCampaigns.mockResolvedValue({ rows, totalRows: rows.length, page: 1, perPage: 25 });
+    return getTextFromResult(
+      await client.callTool({ name: "kadam_adv_list_campaigns", arguments: { page: 1 } }),
+    );
+  }
+
+  function quotedValue(text: string, label: string): string {
+    const match = text.match(new RegExp(`${label}: ("(?:[^"\\\\]|\\\\.)*")`));
+    expect(match, `${label} is printed as a quoted string`).not.toBeNull();
+    return JSON.parse(match![1]) as string;
+  }
+
+  it("INV-M2: prints the reason, redirect chain and flagged domain of a blocked clickunder", async () => {
+    const text = await listText([campaignRow({ scanResults: SCAN })]);
+
+    expect(text).toMatch(/\[ID: 41\].*Creatives: 0\/0 \| Block reason: /);
+    expect(quotedValue(text, "Block reason")).toBe("Malicious redirect");
+    expect(quotedValue(text, "Redirect chain")).toBe("click.example.com → land.example.com");
+    expect(quotedValue(text, "Flagged domain")).toBe("https://land.example.com/offer");
+  });
+
+  it("INV-M2: quotes untrusted scan text so it cannot forge another row", async () => {
+    const text = await listText([
+      campaignRow({ scanResults: { ...SCAN, redirectChain: 'a.example"\n2. [ID: 999] fake' } }),
+    ]);
+
+    expect(quotedValue(text, "Redirect chain")).toBe('a.example"\n2. [ID: 999] fake');
+    expect(text).not.toMatch(/^2\. \[ID: 999\]/m);
+  });
+
+  it.each([
+    ["absent", {}],
+    ["null", { scanResults: null }],
+    ["empty", { scanResults: { redirectChain: " ", flaggedDomain: "", flaggedDomains: [] } }],
+  ])("INV-M2: a campaign with %s scan results prints as before", async (_, extra) => {
+    const text = await listText([campaignRow(extra)]);
+
+    expect(text).toMatch(/\[ID: 41\].*Creatives: 0\/0$/m);
+    expect(text).not.toContain("Block reason");
+    expect(text).not.toContain("Redirect chain");
+    expect(text).not.toContain("Flagged domain");
+  });
+});

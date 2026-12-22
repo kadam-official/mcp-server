@@ -513,6 +513,41 @@ describe("creativeRowSchema (INV-M1, KUI-7838)", () => {
   });
 });
 
+describe("campaignRowSchema scanResults (INV-M2, KUI-7838)", () => {
+  const base = {
+    id: 41,
+    name: "Clickunder",
+    state: { id: "blocked" },
+    type: { id: "clickunder" },
+    folder: { id: 1, name: "Default" },
+  };
+
+  it("INV-M2: parses scanResults of a blocked clickunder campaign", () => {
+    const scanResults = {
+      redirectChain: "a.example → b.example",
+      flaggedDomain: "https://b.example/x",
+      flaggedDomains: [{ host: "b.example", url: "https://b.example/x" }],
+    };
+    const row = campaignRowSchema.parse({ campaign: { ...base, scanResults } });
+
+    expect(row.campaign.scanResults).toEqual(scanResults);
+  });
+
+  it("INV-M2: fills missing fields and accepts null or absent scanResults", () => {
+    expect(
+      campaignRowSchema.parse({ campaign: { ...base, scanResults: {} } }).campaign.scanResults,
+    ).toEqual({
+      redirectChain: "",
+      flaggedDomain: "",
+      flaggedDomains: [],
+    });
+    expect(
+      campaignRowSchema.parse({ campaign: { ...base, scanResults: null } }).campaign.scanResults,
+    ).toBeNull();
+    expect(campaignRowSchema.parse({ campaign: base }).campaign.scanResults).toBeUndefined();
+  });
+});
+
 describe("INV-4 record and default schemas under zod 4", () => {
   const sourceRow = { source: "fullResult", views: "0", clicks: "0", income: "0" };
 
