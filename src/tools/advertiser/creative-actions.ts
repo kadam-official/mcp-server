@@ -7,7 +7,7 @@ import {
   requireUniqueIds,
 } from "../../utils/status-actions.js";
 import type { CreativeCopyResult } from "../../api/schemas/advertiser.js";
-import { formatBlockedSsps } from "../../utils/blocked-ssps.js";
+import { formatBlockedSsps, loadRestrictions } from "../../utils/blocked-ssps.js";
 
 function formatCopyResult(result: CreativeCopyResult, targetCount: number): string {
   const lines = [
@@ -202,13 +202,16 @@ export const creativeActionsModule: ToolModule = {
       {
         name: "kadam_adv_get_creative_blocked_sources",
         description:
-          "Explain why one creative is not reaching part of the inventory: which traffic sources reject it " +
-          "over its category, which over a moderation tag, and how much traffic each of them holds. " +
-          "The cabinet does not show the source breakdown to advertisers, so this is a manager-side view. " +
+          "Restrictions of one creative: why it is not reaching part of the inventory and how to fix it. " +
+          "The answer depends on who asks. A Kadam manager working in the account gets the internal " +
+          "breakdown: which traffic sources reject the creative over its category, which over a moderation " +
+          "tag, and how much traffic each holds. An advertiser whose account has Tag-based restrictions " +
+          "enabled gets the restricting tags with why each was applied, how to remove it and the lost " +
+          "traffic (clicks for CPC, impressions for CPM), without traffic sources. Any other account gets " +
+          "an error asking to have Tag-based restrictions enabled by the Kadam manager. " +
           "Use kadam_adv_get_blocked_traffic_sources for the campaign-wide picture.",
         product: "advertiser",
-        requires: "impersonation",
-        annotations: { title: "Blocked sources of a creative", readOnlyHint: true },
+        annotations: { title: "Restrictions of a creative", readOnlyHint: true },
       },
       {
         creativeId: z
@@ -220,7 +223,9 @@ export const creativeActionsModule: ToolModule = {
           ),
       },
       async (args, ctx) => {
-        const result = await ctx.adv.getCreativeBlockedSsps(args.creativeId);
+        const result = await loadRestrictions(() =>
+          ctx.adv.getCreativeBlockedSsps(args.creativeId),
+        );
         return formatBlockedSsps(result, "creative");
       },
     );

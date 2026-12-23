@@ -99,13 +99,23 @@ At least one API key must be provided in stdio mode. In HTTP mode, tokens are pa
 
 The tool catalog matches the role of the bearer. Once per session (and once per process in stdio mode) the server calls `GET /api/v1/access` on the advertiser API, which answers `{ impersonation: bool }`:
 
-| Bearer                                                             | `impersonation` | Catalog                                                                                                                                       |
-| ------------------------------------------------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Advertiser API key, or a cabinet JWT with `sub` only               | `false`         | 75 tools; `create_campaign` / `update_campaign` have no manager-only fields                                                                   |
-| Cabinet JWT with `act.sub` (a Kadam manager acting for the client) | `true`          | 80 tools (adds the five marked "manager-only" below); campaign writes accept `hasCorrectPostback`, `isDirectTrafficPriority`, `allowMultiAds` |
-| Publisher API key                                                  | n/a             | 17 publisher tools; the publisher API has no impersonation                                                                                    |
+| Bearer                                                             | `impersonation` | Catalog                                                                                                                                        |
+| ------------------------------------------------------------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Advertiser API key, or a cabinet JWT with `sub` only               | `false`         | 77 tools; `create_campaign` / `update_campaign` have no manager-only fields                                                                    |
+| Cabinet JWT with `act.sub` (a Kadam manager acting for the client) | `true`          | 80 tools (adds the three marked "manager-only" below); campaign writes accept `hasCorrectPostback`, `isDirectTrafficPriority`, `allowMultiAds` |
+| Publisher API key                                                  | n/a             | 17 publisher tools; the publisher API has no impersonation                                                                                     |
 
 This is a catalog hint, not a gate: the Kadam API enforces the same rule on every call (403 / 422 for a client token). If `/access` cannot be reached, the session gets the client catalog — the smaller one is always safe to show.
+
+The two Restrictions tools (`kadam_adv_get_blocked_traffic_sources`, `kadam_adv_get_creative_blocked_sources`) are in every advertiser catalog, because the API decides by the token what to return (`view` in the response):
+
+| Bearer                                                     | Answer                                                                                                                                                                                              |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A Kadam manager acting for the client                      | Internal view: blocks by category and by moderation tag with every traffic source, plus each tag's advertiser name, why/how-to-fix texts, adult and public markers                                  |
+| A client of an account with Tag-based restrictions enabled | Advertiser view: category, lost traffic in one metric (clicks for CPC and CPA target, impressions for CPM), public tags with why and how to fix, adult marker. No traffic source or tag ID is shown |
+| Any other client                                           | API 403; the tool explains that Tag-based restrictions are not enabled and that the Kadam manager can turn them on                                                                                  |
+
+Empty texts are shown with the cabinet's fallbacks: "Reason not specified" and "Recommendations are not available yet". A backend that does not send `view` yet is read as the internal view.
 
 ### HTTP Transport (multi-tenant deployment)
 
@@ -173,7 +183,7 @@ Requires `KADAM_ADV_API_KEY`.
 | `kadam_adv_bulk_replace_urls`           | Find and replace a landing-URL fragment across campaigns and their creatives. Manager-only (impersonation sessions); supports `dryRun`                                                                                    | destructive |
 | `kadam_adv_set_campaign_rss`            | Point a native campaign at an RSS feed to import creatives, or stop the import with an empty link                                                                                                                         | idempotent  |
 | `kadam_adv_set_easy_start`              | Turn Easy Start (curated site set) on or off for a campaign. Manager-only (impersonation sessions)                                                                                                                        | idempotent  |
-| `kadam_adv_get_blocked_traffic_sources` | Traffic sources rejecting a campaign, split into category blocks and moderation-tag blocks. Manager-only (impersonation sessions)                                                                                         | readOnly    |
+| `kadam_adv_get_blocked_traffic_sources` | Restrictions of a campaign: why its creative misses traffic and how to fix it. A manager sees the traffic sources, an advertiser with Tag-based restrictions sees tags, fixes and lost traffic (see "Role-based catalog") | readOnly    |
 | `kadam_adv_get_traffic_forecast`        | Bid-to-traffic curve for a targeting set from yesterday's auction. An empty curve means the forecast could not be built, not that traffic is zero                                                                         | readOnly    |
 
 #### Bid Management
@@ -209,7 +219,7 @@ Requires `KADAM_ADV_API_KEY`.
 | `kadam_adv_get_bulk_job`                 | State of a bulk batch: staged images, refusals, per-row outcome                                                          | —           |
 | `kadam_adv_copy_creatives`               | Copy creatives into other campaigns (creatives × targets copies), originals untouched                                    | —           |
 | `kadam_adv_move_creatives`               | Move creatives to another campaign of the same format and pricing model; they lose per-geo bids and return to moderation | —           |
-| `kadam_adv_get_creative_blocked_sources` | Traffic sources that reject one creative, split by category and moderation tag. Manager-only (impersonation sessions)    | —           |
+| `kadam_adv_get_creative_blocked_sources` | Restrictions of one creative: same two views as `kadam_adv_get_blocked_traffic_sources`                                  | —           |
 | `kadam_adv_set_creative_bids`            | Replace the creatives' own per-country bids; countries left out fall back to the campaign bid                            | —           |
 | `kadam_adv_delete_creatives`             | Bulk delete of archived creatives by comma-separated IDs; requires `confirm: true`, reports per-ID result                | destructive |
 
@@ -345,7 +355,7 @@ src/
 - **Tool annotations** — `readOnlyHint`, `destructiveHint`, `idempotentHint` to guide agent behavior
 - **Server instructions** — usage patterns and constraints sent to the LLM on connection
 - **Dimension mapping** — stats tools accept human-readable names ("clicks", "spend") and resolve them to API IDs internally
-- **Role-shaped catalog** — the bearer is forwarded untouched, and its role is read once per session from `GET /access` (see "Role-based catalog"). Tools declare `requires: "impersonation"` and `ToolWrapper` skips them for client sessions; `campaigns.ts` adds the manager-only campaign fields to its schemas only under impersonation. Nothing is enforced here — the API still answers 403 / 422 to a client token — so the catalog can never be wider than the key's real rights, only narrower when `/access` is unreachable
+- **Role-shaped catalog** — the bearer is forwarded untouched, and its role is read once per session from `GET /access` (see "Role-based catalog"). Tools declare `requires: "impersonation"` and `ToolWrapper` skips them for client sessions (Restrictions tools do not: the API answers them with a view per token); `campaigns.ts` adds the manager-only campaign fields to its schemas only under impersonation. Nothing is enforced here — the API still answers 403 / 422 to a client token — so the catalog can never be wider than the key's real rights, only narrower when `/access` is unreachable
 
 ## Development
 

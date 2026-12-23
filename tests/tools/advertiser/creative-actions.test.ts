@@ -2,6 +2,14 @@ import { describe, it, expect } from "vitest";
 import { creativeActionsModule } from "../../../src/tools/advertiser/creative-actions.js";
 import { createToolClient, getTextFromResult, IMPERSONATION } from "../../helpers/tool-client.js";
 import type { MockPartnersClient } from "../../helpers/tool-client.js";
+import { ApiError } from "../../../src/api/http-client.js";
+import { campaignBlockedSspsSchema } from "../../../src/api/schemas/advertiser.js";
+import {
+  ADVERTISER_VIEW_NO_TEXTS,
+  FORBIDDEN_BODY,
+  INTERNAL_ONLY,
+  INTERNAL_VIEW,
+} from "../../helpers/restrictions-fixtures.js";
 
 describe("creative actions", () => {
   it("copy_creatives reports the copy count and the source-to-copy mapping", async () => {
@@ -217,13 +225,81 @@ describe("creative actions", () => {
     expect(text).toContain("Creative identifiers must be unique");
   });
 
-  it("get_creative_blocked_sources is hidden from a client session", async () => {
+  it("get_creative_blocked_sources is listed for a client session too (KUI-7902)", async () => {
     const { client } = await createToolClient(creativeActionsModule);
 
-    const names = (await client.listTools()).tools.map((t) => t.name);
+    const tools = (await client.listTools()).tools;
+    const restrictions = tools.find((t) => t.name === "kadam_adv_get_creative_blocked_sources");
 
-    expect(names).toContain("kadam_adv_copy_creatives");
-    expect(names).not.toContain("kadam_adv_get_creative_blocked_sources");
+    expect(restrictions).toBeDefined();
+    expect(restrictions!.annotations?.title).toBe("Restrictions of a creative");
+    expect(restrictions!.description).toContain("Tag-based restrictions");
+  });
+
+  it("get_creative_blocked_sources shows an advertiser tags and fixes, never the sources", async () => {
+    const { client, mockApi } = await createToolClient(creativeActionsModule);
+    const api = mockApi as MockPartnersClient;
+    api.getCreativeBlockedSsps.mockResolvedValue(
+      campaignBlockedSspsSchema.parse(ADVERTISER_VIEW_NO_TEXTS) as never,
+    );
+
+    const text = getTextFromResult(
+      await client.callTool({
+        name: "kadam_adv_get_creative_blocked_sources",
+        arguments: { creativeId: 970711 },
+      }),
+    );
+
+    expect(api.getCreativeBlockedSsps).toHaveBeenCalledWith(970711);
+    expect(text).toContain("Restrictions of the creative.");
+    expect(text).toContain(
+      '"Adult content" [adult content]: lost traffic up to 5120 impressions/day',
+    );
+    expect(text).toContain("Reason not specified");
+    expect(text).toContain("Recommendations are not available yet");
+    for (const secret of INTERNAL_ONLY) expect(text).not.toContain(secret);
+    expect(text).not.toMatch(/\bssps?\b|source/i);
+  });
+
+  it("get_creative_blocked_sources gives a manager the internal view with the new tag data", async () => {
+    const { client, mockApi } = await createToolClient(
+      creativeActionsModule,
+      undefined,
+      IMPERSONATION,
+    );
+    const api = mockApi as MockPartnersClient;
+    api.getCreativeBlockedSsps.mockResolvedValue(
+      campaignBlockedSspsSchema.parse(INTERNAL_VIEW) as never,
+    );
+
+    const text = getTextFromResult(
+      await client.callTool({
+        name: "kadam_adv_get_creative_blocked_sources",
+        arguments: { creativeId: 970711 },
+      }),
+    );
+
+    expect(text).toContain("kui7902-secret-ssp-one (id 970721)");
+    expect(text).toContain('advertiser sees it as "Screen Locking"');
+    expect(text).toContain("hidden from the advertiser");
+  });
+
+  it("get_creative_blocked_sources explains a 403 by the missing Tag-based restrictions", async () => {
+    const { client, mockApi } = await createToolClient(creativeActionsModule);
+    const api = mockApi as MockPartnersClient;
+    api.getCreativeBlockedSsps.mockRejectedValue(
+      new ApiError("API key is invalid or expired.", 403, FORBIDDEN_BODY),
+    );
+
+    const result = await client.callTool({
+      name: "kadam_adv_get_creative_blocked_sources",
+      arguments: { creativeId: 970711 },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(getTextFromResult(result)).toMatch(
+      /^Tag-based restrictions are not enabled for this account\. .*Ask your Kadam manager/,
+    );
   });
 
   it("get_creative_blocked_sources splits the blocks by cause", async () => {

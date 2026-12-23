@@ -6,6 +6,13 @@ import {
 } from "../../helpers/tool-client.js";
 import { campaignActionsModule } from "../../../src/tools/advertiser/campaign-actions.js";
 import { resetConfig } from "../../../src/config.js";
+import { ApiError } from "../../../src/api/http-client.js";
+import { campaignBlockedSspsSchema } from "../../../src/api/schemas/advertiser.js";
+import {
+  ADVERTISER_VIEW,
+  FORBIDDEN_BODY,
+  INTERNAL_ONLY,
+} from "../../helpers/restrictions-fixtures.js";
 
 vi.mock("../../../src/logger.js", () => ({
   logger: { child: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }) },
@@ -210,25 +217,88 @@ describe("campaign-actions tools", () => {
   });
 
   /**
-   * These three answer 403 to a plain client token, so a client session must not list
-   * them at all; only an impersonation session gets them.
+   * These two answer 403 to a plain client token, so a client session must not list
+   * them at all; only an impersonation session gets them. Restrictions are listed for
+   * everyone (KUI-7902): the API itself picks the view or explains the missing flag.
    */
   it("manager-only tools exist only in an impersonation session", async () => {
-    const managerOnly = [
-      "kadam_adv_bulk_replace_urls",
-      "kadam_adv_set_easy_start",
-      "kadam_adv_get_blocked_traffic_sources",
-    ];
+    const managerOnly = ["kadam_adv_bulk_replace_urls", "kadam_adv_set_easy_start"];
 
     const client = await createToolClient(campaignActionsModule);
     const clientNames = (await client.client.listTools()).tools.map((t) => t.name);
     expect(clientNames).toContain("kadam_adv_copy_campaign");
+    expect(clientNames).toContain("kadam_adv_get_blocked_traffic_sources");
     for (const name of managerOnly) expect(clientNames).not.toContain(name);
 
     const manager = await createToolClient(campaignActionsModule, undefined, IMPERSONATION);
     const managerNames = (await manager.client.listTools()).tools.map((t) => t.name);
     for (const name of managerOnly) expect(managerNames).toContain(name);
     expect(managerNames.length).toBe(clientNames.length + managerOnly.length);
+  });
+
+  it("get_blocked_traffic_sources gives a client the advertiser view without sources", async () => {
+    const { client, mockApi } = await createToolClient(campaignActionsModule);
+    const api = mockApi as MockPartnersClient;
+    api.getCampaignBlockedSsps.mockResolvedValue(
+      campaignBlockedSspsSchema.parse(ADVERTISER_VIEW) as never,
+    );
+
+    const result = await client.callTool({
+      name: "kadam_adv_get_blocked_traffic_sources",
+      arguments: { campaignId: 12 },
+    });
+    const text = getTextFromResult(result);
+
+    expect(result.isError).toBeFalsy();
+    expect(api.getCampaignBlockedSsps).toHaveBeenCalledWith(12);
+    expect(text).toContain("Restrictions of the campaign's creative.");
+    expect(text).toContain('"Screen Locking": lost traffic up to 140 clicks/day');
+    expect(text).toContain("How to remove this restriction: EN fix A");
+    for (const secret of INTERNAL_ONLY) expect(text).not.toContain(secret);
+    expect(text).not.toMatch(/\bssps?\b|source/i);
+  });
+
+  it("get_blocked_traffic_sources explains a 403 by the missing Tag-based restrictions", async () => {
+    const { client, mockApi } = await createToolClient(campaignActionsModule);
+    const api = mockApi as MockPartnersClient;
+    api.getCampaignBlockedSsps.mockRejectedValue(
+      new ApiError("API key is invalid or expired.", 403, FORBIDDEN_BODY),
+    );
+
+    const result = await client.callTool({
+      name: "kadam_adv_get_blocked_traffic_sources",
+      arguments: { campaignId: 12 },
+    });
+    const text = getTextFromResult(result);
+
+    expect(result.isError).toBe(true);
+    expect(text).toContain("Tag-based restrictions are not enabled for this account");
+    expect(text).toContain("Ask your Kadam manager");
+    expect(text).not.toContain("API key is invalid");
+  });
+
+  it("get_blocked_traffic_sources keeps the generic auth message for any other 403", async () => {
+    const { client, mockApi } = await createToolClient(campaignActionsModule);
+    const api = mockApi as MockPartnersClient;
+    api.getCampaignBlockedSsps.mockRejectedValue(
+      new ApiError("API key is invalid or expired.", 403, {
+        name: "Forbidden",
+        message: "You are not allowed to perform this action.",
+        code: 0,
+        status: 403,
+      }),
+    );
+
+    const result = await client.callTool({
+      name: "kadam_adv_get_blocked_traffic_sources",
+      arguments: { campaignId: 12 },
+    });
+    const text = getTextFromResult(result);
+
+    expect(result.isError).toBe(true);
+    expect(text).toContain("API key is invalid or expired.");
+    expect(text).not.toContain("Ask your Kadam manager");
+    expect(text).not.toContain("Tag-based restrictions");
   });
 
   it("bulk_replace_urls sends the defaults the backend expects and previews on dryRun", async () => {

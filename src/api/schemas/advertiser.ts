@@ -2,6 +2,8 @@ import { z } from "zod";
 
 // Материальные схемы живут отдельным файлом: этот упирался в гейт размера.
 export * from "./materials.js";
+// «Ограничения» (blocked-ssps): две формы ответа, internal и advertiser.
+export * from "./restrictions.js";
 
 export const campaignRowSchema = z
   .object({
@@ -345,38 +347,6 @@ export const campaignForecastResultSchema = z
   .passthrough();
 
 export type CampaignForecastResult = z.infer<typeof campaignForecastResultSchema>;
-
-const blockedSspSchema = z
-  .object({
-    id: z.number(),
-    name: z.string(),
-    visits: z.number(),
-    clicks: z.number(),
-    views: z.number(),
-  })
-  .passthrough();
-
-export const campaignBlockedSspsSchema = z
-  .object({
-    category: z.string().nullish(),
-    payModel: z.string().nullish(),
-    totalClicks: z.number().nullish(),
-    totalViews: z.number().nullish(),
-    byCategory: z.array(blockedSspSchema),
-    byTags: z.array(
-      z
-        .object({
-          id: z.number(),
-          name: z.string(),
-          description: z.string().nullish(),
-          ssps: z.array(blockedSspSchema),
-        })
-        .passthrough(),
-    ),
-  })
-  .passthrough();
-
-export type CampaignBlockedSsps = z.infer<typeof campaignBlockedSspsSchema>;
 
 // --- Autorules (CPC campaign automation) ---
 export const autoruleConditionSchema = z

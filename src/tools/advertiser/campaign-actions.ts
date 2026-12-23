@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ToolWrapper } from "../../middleware/tool-wrapper.js";
 import type { ToolModule } from "../../types/tool-module.js";
-import { formatBlockedSsps } from "../../utils/blocked-ssps.js";
+import { formatBlockedSsps, loadRestrictions } from "../../utils/blocked-ssps.js";
 import { CAMPAIGN_TYPE_MAP, PRICING_MODEL_MAP } from "../../types/advertiser.js";
 import type {
   CampaignCopyResult,
@@ -396,12 +396,15 @@ export const campaignActionsModule: ToolModule = {
       {
         name: "kadam_adv_get_blocked_traffic_sources",
         description:
-          "Explain why a campaign is not reaching part of the inventory: which traffic sources reject it " +
-          "over the creative's category, which over a moderation tag, and how much traffic each of them holds. " +
-          "The cabinet does not show the source breakdown to advertisers, so this is a manager-side view.",
+          "Restrictions of a campaign: why its clickunder creative is not reaching part of the inventory " +
+          "and how to fix it. The answer depends on who asks. A Kadam manager working in the account gets " +
+          "the internal breakdown: which traffic sources reject the creative over its category, which over " +
+          "a moderation tag, and how much traffic each holds. An advertiser whose account has Tag-based " +
+          "restrictions enabled gets the restricting tags with why each was applied, how to remove it and " +
+          "the lost traffic (clicks for CPC, impressions for CPM), without traffic sources. Any other " +
+          "account gets an error asking to have Tag-based restrictions enabled by the Kadam manager.",
         product: "advertiser",
-        annotations: { title: "Blocked traffic sources", readOnlyHint: true },
-        requires: "impersonation",
+        annotations: { title: "Restrictions of a campaign", readOnlyHint: true },
       },
       {
         campaignId: z
@@ -411,7 +414,9 @@ export const campaignActionsModule: ToolModule = {
           .describe("Campaign ID. It must have a clickunder creative with a category assigned"),
       },
       async (args, ctx) => {
-        const result = await ctx.adv.getCampaignBlockedSsps(args.campaignId);
+        const result = await loadRestrictions(() =>
+          ctx.adv.getCampaignBlockedSsps(args.campaignId),
+        );
         return formatBlockedSsps(result, "campaign");
       },
     );
