@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { creativeScanResultsSchema } from "./materials.js";
 
 // Материальные схемы живут отдельным файлом: этот упирался в гейт размера.
 export * from "./materials.js";
@@ -18,6 +19,7 @@ export const campaignRowSchema = z
         active: z.number().optional().default(0),
         total: z.number().optional().default(0),
         reason: z.string().nullable().optional(),
+        scanResults: creativeScanResultsSchema.nullable().optional(),
         url: z.string().optional().default(""),
       })
       .passthrough(),
@@ -57,6 +59,9 @@ export const creativeRowSchema = z
         title: z.string().optional(),
         text: z.string().optional(),
         status: z.object({ id: z.string(), label: z.string().optional() }).passthrough().optional(),
+        state: z.object({ id: z.string(), label: z.string().optional() }).passthrough().optional(),
+        reason: z.string().nullable().optional(),
+        scanResults: creativeScanResultsSchema.optional(),
       })
       .passthrough()
       .optional(),
@@ -277,10 +282,7 @@ export const folderBulkActionResultSchema = z
 
 export type FolderBulkActionResult = z.infer<typeof folderBulkActionResultSchema>;
 
-/**
- * Bulk campaign actions (activate/pause/archive/restore/delete/move) report each campaign separately:
- * a campaign the backend refused still arrives inside a 200 with `success: false`.
- */
+/** Bulk campaign actions report each campaign separately: a refused campaign still arrives inside a 200 with `success: false`. */
 export const campaignBulkActionSchema = z
   .object({
     campaigns: z.array(z.object({ id: z.number(), success: z.boolean() }).passthrough()),

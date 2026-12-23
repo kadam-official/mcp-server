@@ -99,11 +99,11 @@ At least one API key must be provided in stdio mode. In HTTP mode, tokens are pa
 
 The tool catalog matches the role of the bearer. Once per session (and once per process in stdio mode) the server calls `GET /api/v1/access` on the advertiser API, which answers `{ impersonation: bool }`:
 
-| Bearer                                                             | `impersonation` | Catalog                                                                                                                                        |
-| ------------------------------------------------------------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Advertiser API key, or a cabinet JWT with `sub` only               | `false`         | 77 tools; `create_campaign` / `update_campaign` have no manager-only fields                                                                    |
-| Cabinet JWT with `act.sub` (a Kadam manager acting for the client) | `true`          | 80 tools (adds the three marked "manager-only" below); campaign writes accept `hasCorrectPostback`, `isDirectTrafficPriority`, `allowMultiAds` |
-| Publisher API key                                                  | n/a             | 17 publisher tools; the publisher API has no impersonation                                                                                     |
+| Bearer                                                             | `impersonation` | Catalog                                                                                                                                       |
+| ------------------------------------------------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Advertiser API key, or a cabinet JWT with `sub` only               | `false`         | 76 tools; `create_campaign` / `update_campaign` have no manager-only fields                                                                   |
+| Cabinet JWT with `act.sub` (a Kadam manager acting for the client) | `true`          | 81 tools (adds the five marked "manager-only" below); campaign writes accept `hasCorrectPostback`, `isDirectTrafficPriority`, `allowMultiAds` |
+| Publisher API key                                                  | n/a             | 17 publisher tools; the publisher API has no impersonation                                                                                    |
 
 This is a catalog hint, not a gate: the Kadam API enforces the same rule on every call (403 / 422 for a client token). If `/access` cannot be reached, the session gets the client catalog — the smaller one is always safe to show.
 
@@ -222,6 +222,22 @@ Requires `KADAM_ADV_API_KEY`.
 | `kadam_adv_get_creative_blocked_sources` | Restrictions of one creative: same two views as `kadam_adv_get_blocked_traffic_sources`                                  | —           |
 | `kadam_adv_set_creative_bids`            | Replace the creatives' own per-country bids; countries left out fall back to the campaign bid                            | —           |
 | `kadam_adv_delete_creatives`             | Bulk delete of archived creatives by comma-separated IDs; requires `confirm: true`, reports per-ID result                | destructive |
+| Tool                                       | Description                                                                                                               | Annotations |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `kadam_adv_list_creatives`                 | List creatives by campaign, status, or search query; a blocked one shows its block reason, redirect chain, flagged domain | readOnly    |
+| `kadam_adv_create_creative`                | Create creative for a campaign: image, HTML5 archive, iframe, HTML tag, video file or VAST tag (goes through moderation)  | —           |
+| `kadam_adv_update_creative`                | Update creative fields                                                                                                    | —           |
+| `kadam_adv_set_creative_status`            | Bulk status change for creatives: active/paused/archived/restored; returns per-creative result                            | idempotent  |
+| `kadam_adv_get_creative_test_conversion`   | Signed links to test a creative's conversion tracking (test click + frame preview)                                        | —           |
+| `kadam_adv_get_creative_block_screenshots` | Links to the screenshots attached to a creative's block reason; they need the same API token                              | readOnly    |
+| `kadam_adv_upload_bulk_images`             | Stage images for a bulk creative batch (async, returns a job)                                                             | —           |
+| `kadam_adv_create_bulk_creatives`          | Turn staged images into creatives in several campaigns at once (async, returns a job)                                     | —           |
+| `kadam_adv_get_bulk_job`                   | State of a bulk batch: staged images, refusals, per-row outcome                                                           | —           |
+| `kadam_adv_copy_creatives`                 | Copy creatives into other campaigns (creatives × targets copies), originals untouched                                     | —           |
+| `kadam_adv_move_creatives`                 | Move creatives to another campaign of the same format and pricing model; they lose per-geo bids and return to moderation  | —           |
+| `kadam_adv_get_creative_blocked_sources`   | Traffic sources that reject one creative, split by category and moderation tag. Manager-only (impersonation sessions)     | —           |
+| `kadam_adv_set_creative_bids`              | Replace the creatives' own per-country bids; countries left out fall back to the campaign bid                             | —           |
+| `kadam_adv_delete_creatives`               | Bulk delete of archived creatives by comma-separated IDs; requires `confirm: true`, reports per-ID result                 | destructive |
 
 #### Audiences
 
@@ -340,7 +356,7 @@ src/
 │   ├── publisher.ts          # Source, AdUnit, PubUser types + maps
 │   └── tool-module.ts        # ToolModule interface
 ├── tools/
-│   ├── advertiser/           # 63 tools across 14 modules
+│   ├── advertiser/           # 64 tools across 14 modules
 │   └── publisher/            # 17 tools across 6 modules
 ├── resources/                # 9 reference resources
 └── prompts/                  # 4 workflow prompts
@@ -348,7 +364,7 @@ src/
 
 ### Key Design Decisions
 
-- **ToolWrapper middleware** — centralized auth validation, error formatting, and logging for all 80 tools
+- **ToolWrapper middleware** — centralized auth validation, error formatting, and logging for all 81 tools
 - **Lazy singleton API clients** — one `HttpClient` instance per product, created on first use
 - **Output truncation** — hard 50KB limit per response with `maxResults` (default 25, max 100) to prevent LLM context overflow
 - **Human-readable output** — formatted tables, aligned entities, pagination metadata instead of raw JSON

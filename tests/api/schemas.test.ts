@@ -1,8 +1,13 @@
 import { z } from "zod";
-import { listResponseSchema, reportConfigSchema } from "../../src/api/schemas/common.js";
+import {
+  listResponseSchema,
+  reportConfigSchema,
+  reportDataResponseSchema,
+} from "../../src/api/schemas/common.js";
 import {
   campaignRowSchema,
   campaignBulkActionSchema,
+  creativeRowSchema,
   audienceRowSchema_,
   audienceDetailSchema,
   financeRowSchema,
@@ -12,6 +17,7 @@ import {
   dayMoneyLimitSchema,
   campaignBlockedSspsSchema,
   isAdvertiserRestrictions,
+  extendedBidsResultSchema,
 } from "../../src/api/schemas/advertiser.js";
 import {
   ADVERTISER_VIEW,
@@ -503,5 +509,139 @@ describe("campaignBlockedSspsSchema (Restrictions, KUI-7902)", () => {
     expect(() =>
       campaignBlockedSspsSchema.parse({ ...ADVERTISER_VIEW, metric: "visits" }),
     ).toThrow();
+describe("creativeRowSchema (INV-M1, KUI-7838)", () => {
+  it("INV-M1: parses reason, state and scanResults of a blocked creative and keeps extra fields", () => {
+    const row = creativeRowSchema.parse({
+      ad: {
+        id: 7,
+        state: { id: "blocked", label: "Blocked" },
+        reason: "Malicious redirect",
+        blockReason: "Malicious redirect",
+        scanResults: {
+          redirectChain: "a.example → b.example",
+          flaggedDomain: "https://b.example/x",
+          flaggedDomains: [{ host: "b.example", url: "https://b.example/x" }],
+        },
+      },
+    });
+
+    expect(row.ad?.reason).toBe("Malicious redirect");
+    expect(row.ad?.state?.id).toBe("blocked");
+    expect(row.ad?.scanResults).toEqual({
+      redirectChain: "a.example → b.example",
+      flaggedDomain: "https://b.example/x",
+      flaggedDomains: [{ host: "b.example", url: "https://b.example/x" }],
+    });
+    expect((row.ad as Record<string, unknown>).blockReason).toBe("Malicious redirect");
+  });
+
+  it("INV-M1: fills missing scanResults fields with empty values", () => {
+    const row = creativeRowSchema.parse({ ad: { id: 7, scanResults: {} } });
+
+    expect(row.ad?.scanResults).toEqual({
+      redirectChain: "",
+      flaggedDomain: "",
+      flaggedDomains: [],
+    });
+  });
+
+  it("INV-M1: still parses a row from a backend without the new fields", () => {
+    const row = creativeRowSchema.parse({ ad: { id: 7, title: "Old" } });
+
+    expect(row.ad?.reason).toBeUndefined();
+    expect(row.ad?.scanResults).toBeUndefined();
+  });
+});
+
+describe("campaignRowSchema scanResults (INV-M2, KUI-7838)", () => {
+  const base = {
+    id: 41,
+    name: "Clickunder",
+    state: { id: "blocked" },
+    type: { id: "clickunder" },
+    folder: { id: 1, name: "Default" },
+  };
+
+  it("INV-M2: parses scanResults of a blocked clickunder campaign", () => {
+    const scanResults = {
+      redirectChain: "a.example → b.example",
+      flaggedDomain: "https://b.example/x",
+      flaggedDomains: [{ host: "b.example", url: "https://b.example/x" }],
+    };
+    const row = campaignRowSchema.parse({ campaign: { ...base, scanResults } });
+
+    expect(row.campaign.scanResults).toEqual(scanResults);
+  });
+
+  it("INV-M2: fills missing fields and accepts null or absent scanResults", () => {
+    expect(
+      campaignRowSchema.parse({ campaign: { ...base, scanResults: {} } }).campaign.scanResults,
+    ).toEqual({
+      redirectChain: "",
+      flaggedDomain: "",
+      flaggedDomains: [],
+    });
+    expect(
+      campaignRowSchema.parse({ campaign: { ...base, scanResults: null } }).campaign.scanResults,
+    ).toBeNull();
+    expect(campaignRowSchema.parse({ campaign: base }).campaign.scanResults).toBeUndefined();
+  });
+});
+
+describe("INV-4 record and default schemas under zod 4", () => {
+  const sourceRow = { source: "fullResult", views: "0", clicks: "0", income: "0" };
+
+  it.each([
+    {
+      id: "INV-4 reportConfig groups/metrics records",
+      schema: reportConfigSchema,
+      input: { groups: { time: [{ id: "a" }] }, metrics: { fin: [{ id: "b" }] } },
+      pick: (r: any) => [r.groups.time[0].id, r.metrics.fin[0].id],
+      expected: ["a", "b"],
+    },
+    {
+      id: "INV-4 extended bids record keeps keyed arrays",
+      schema: extendedBidsResultSchema,
+      input: { bids: { "31": [{ bid: 1 }] } },
+      pick: (r: any) => [r.bids["31"].length],
+      expected: [1],
+    },
+    {
+      id: "INV-4 extended bids default to {} when absent",
+      schema: extendedBidsResultSchema,
+      input: {},
+      pick: (r: any) => [Object.keys(r.bids).length],
+      expected: [0],
+    },
+    {
+      id: "INV-4 report rows default to [] when absent",
+      schema: reportDataResponseSchema,
+      input: { total: { clicks: 1 } },
+      pick: (r: any) => [r.rows.length, r.total.clicks],
+      expected: [0, 1],
+    },
+    {
+      id: "INV-4 sources blockCounts accepts null",
+      schema: sourceTableRowSchema,
+      input: { ...sourceRow, blockCounts: null },
+      pick: (r: any) => [r.blockCounts],
+      expected: [null],
+    },
+    {
+      id: "INV-4 sources blockCounts accepts string map",
+      schema: sourceTableRowSchema,
+      input: { ...sourceRow, blockCounts: { a: "1" } },
+      pick: (r: any) => [r.blockCounts.a],
+      expected: ["1"],
+    },
+  ])("$id", ({ schema, input, pick, expected }) => {
+    expect(input).toBeDefined();
+    expect(pick(schema.parse(input))).toEqual(expected);
+  });
+
+  it("INV-4 record rejects non-string map values", () => {
+    expect(() => sourceTableRowSchema.parse({ ...sourceRow, blockCounts: { a: 1 } })).toThrow(
+      z.ZodError,
+    );
   });
 });

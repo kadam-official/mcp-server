@@ -85,6 +85,11 @@ export class HttpClient {
     return this.request<T>("OPTIONS", url);
   }
 
+  /** Absolute URL of an API path on the configured base, for links handed to the caller. */
+  urlFor(path: string): string {
+    return this.buildUrl(path);
+  }
+
   private buildUrl(path: string, params?: Record<string, string>): string {
     const url = new URL(`${this.baseUrl}${path}`);
     if (params) {
