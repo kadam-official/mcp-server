@@ -32,7 +32,7 @@ export const bidOptimizationModule: ToolModule = {
       {
         name: "kadam_adv_get_extended_stats",
         description:
-          "Bid Optimization: per-slice stats grid for drilling down and setting bids (requires Bid Optimization access on the account). Drill by appending a sliceId to pathIds; reuse each row's pathIds to set bids via kadam_adv_update_extended_bids. Use ONE campaign to see per-row bids.",
+          "Bid Optimization: per-slice stats grid for drilling down and setting bids (requires Bid Optimization access on the account). Drill by appending a sliceId to pathIds; reuse each row's pathIds to set bids via kadam_adv_update_extended_bids. Use ONE campaign to see per-row bids. conversionDateBase=auction counts conversions, holds and post-view/post-click conversions on the auction date instead of the event date (default event); auction mode needs a period starting within the last 30 days.",
         product: "advertiser",
         annotations: { title: "Get extended (bid-optimization) stats", readOnlyHint: true },
       },
@@ -60,6 +60,12 @@ export const bidOptimizationModule: ToolModule = {
         dateFrom: z.string().optional(),
         dateTo: z.string().optional(),
         searchQuery: z.string().min(2).optional(),
+        conversionDateBase: z
+          .enum(["event", "auction"])
+          .optional()
+          .describe(
+            "Date conversions are counted on. event (default): the date of the postback or post-view/post-click event. auction: conversions, holds, post-view and post-click conversions and the ratios built on them (CR, CPA, CPL, EPL) move to the date of the auction that produced them; all other metrics stay on the event date. auction accepts only periods starting within the last 30 days (UTC today minus 29 days), otherwise the API rejects dateFrom.",
+          ),
         sortField: z
           .string()
           .optional()
@@ -87,6 +93,7 @@ export const bidOptimizationModule: ToolModule = {
             dateFrom,
             dateTo,
             ...(args.searchQuery != null && { searchQuery: args.searchQuery }),
+            ...(args.conversionDateBase != null && { conversionDateBase: args.conversionDateBase }),
           },
           page: args.page,
           perPage,

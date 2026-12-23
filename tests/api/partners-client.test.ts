@@ -48,5 +48,21 @@ describe("PartnersClient", () => {
     expect(http.get).toHaveBeenNthCalledWith(2, "/campaigns/12/blocked-ssps");
     expect(advertiser.view).toBe("advertiser");
     expect(internal.view).toBe("internal");
+  it("posts the extended stats params as the request body unchanged", async () => {
+    const http = {
+      post: vi.fn().mockResolvedValue({ rows: [], totalRows: 0 }),
+    } as unknown as HttpClient;
+    const client = new PartnersClient(http);
+    const params = {
+      campaignIds: [100],
+      filters: { dateFrom: "2026-12-01", dateTo: "2026-12-10", conversionDateBase: "auction" },
+      page: 1,
+      perPage: 25,
+      sort: { views: "desc" },
+    };
+
+    await client.getExtendedStats(params);
+
+    expect(http.post).toHaveBeenCalledWith("/stats/extended", params);
   });
 });
