@@ -48,6 +48,8 @@ describe("PartnersClient", () => {
     expect(http.get).toHaveBeenNthCalledWith(2, "/campaigns/12/blocked-ssps");
     expect(advertiser.view).toBe("advertiser");
     expect(internal.view).toBe("internal");
+  });
+
   it("posts the extended stats params as the request body unchanged", async () => {
     const http = {
       post: vi.fn().mockResolvedValue({ rows: [], totalRows: 0 }),
