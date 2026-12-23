@@ -509,6 +509,9 @@ describe("campaignBlockedSspsSchema (Restrictions, KUI-7902)", () => {
     expect(() =>
       campaignBlockedSspsSchema.parse({ ...ADVERTISER_VIEW, metric: "visits" }),
     ).toThrow();
+  });
+});
+
 describe("creativeRowSchema (INV-M1, KUI-7838)", () => {
   it("INV-M1: parses reason, state and scanResults of a blocked creative and keeps extra fields", () => {
     const row = creativeRowSchema.parse({
