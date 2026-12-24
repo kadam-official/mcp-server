@@ -10,7 +10,15 @@ import {
   accountBalanceSchema,
   paymentSystemsSchema,
   dayMoneyLimitSchema,
+  campaignBlockedSspsSchema,
+  isAdvertiserRestrictions,
 } from "../../src/api/schemas/advertiser.js";
+import {
+  ADVERTISER_VIEW,
+  ADVERTISER_VIEW_NO_TEXTS,
+  INTERNAL_VIEW,
+  LEGACY_INTERNAL_VIEW,
+} from "../helpers/restrictions-fixtures.js";
 import {
   sourceDetailSchema,
   sourceTableRowSchema,
@@ -460,5 +468,40 @@ describe("dayMoneyLimitSchema", () => {
 
   it("rejects a payload without a limit", () => {
     expect(() => dayMoneyLimitSchema.parse({ minimum: 50, currency: "usd" })).toThrow();
+  });
+});
+
+describe("campaignBlockedSspsSchema (Restrictions, KUI-7902)", () => {
+  it("parses the advertiser view and narrows it by `view`", () => {
+    const result = campaignBlockedSspsSchema.parse(ADVERTISER_VIEW);
+
+    expect(isAdvertiserRestrictions(result)).toBe(true);
+    expect(result).toEqual(ADVERTISER_VIEW);
+  });
+
+  it("accepts null texts in the advertiser view", () => {
+    const result = campaignBlockedSspsSchema.parse(ADVERTISER_VIEW_NO_TEXTS);
+
+    expect(isAdvertiserRestrictions(result)).toBe(true);
+  });
+
+  it("parses the internal view with the new tag fields", () => {
+    const result = campaignBlockedSspsSchema.parse(INTERNAL_VIEW);
+
+    expect(isAdvertiserRestrictions(result)).toBe(false);
+    expect(result).toMatchObject({ view: "internal", byTags: INTERNAL_VIEW.byTags });
+  });
+
+  it("still parses a body without `view` as the internal one", () => {
+    const result = campaignBlockedSspsSchema.parse(LEGACY_INTERNAL_VIEW);
+
+    expect(isAdvertiserRestrictions(result)).toBe(false);
+    expect(result).toMatchObject(LEGACY_INTERNAL_VIEW);
+  });
+
+  it("rejects an advertiser view with an unknown metric", () => {
+    expect(() =>
+      campaignBlockedSspsSchema.parse({ ...ADVERTISER_VIEW, metric: "visits" }),
+    ).toThrow();
   });
 });

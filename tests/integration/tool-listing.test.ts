@@ -9,9 +9,15 @@ import type { SessionAccess } from "../../src/types/access.js";
 const MANAGER_ONLY_TOOLS = [
   "kadam_adv_bulk_replace_urls",
   "kadam_adv_set_easy_start",
+  "kadam_adv_get_filtered_audience_sources",
+];
+/**
+ * Restrictions answer every session (KUI-7902): a manager gets the internal view, a client
+ * with Tag-based restrictions the advertiser view, any other client a 403 explaining the flag.
+ */
+const RESTRICTIONS_TOOLS = [
   "kadam_adv_get_blocked_traffic_sources",
   "kadam_adv_get_creative_blocked_sources",
-  "kadam_adv_get_filtered_audience_sources",
 ];
 const FULL_CATALOG = 80;
 const CLIENT_CATALOG = FULL_CATALOG - MANAGER_ONLY_TOOLS.length;
@@ -66,6 +72,7 @@ describe("Tool listing integration", () => {
     expect(result.tools!.length).toBe(CLIENT_CATALOG);
     const names = result.tools!.map((t) => t.name);
     for (const name of MANAGER_ONLY_TOOLS) expect(names).not.toContain(name);
+    for (const name of RESTRICTIONS_TOOLS) expect(names).toContain(name);
   });
 
   it(`an impersonation session lists all ${FULL_CATALOG} tools`, async () => {
