@@ -132,6 +132,7 @@ export function createMockPartnersClient() {
     createBulkCreatives: vi.fn(),
     getBulkJob: vi.fn(),
     getCreativeTestConversion: vi.fn(),
+    listCreativeBlockImages: vi.fn(),
     getAudienceParams: vi.fn(),
     getFilteredAudienceSources: vi.fn(),
     validateAudience: vi.fn(),

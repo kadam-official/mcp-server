@@ -78,6 +78,34 @@ export const creativeActionsModule: ToolModule = {
 
     wrapper.register(
       {
+        name: "kadam_adv_get_creative_block_screenshots",
+        description:
+          "Screenshots attached to a creative's block reason — the ones the cabinet shows in the " +
+          "creative tooltip. Returns links, not images: each link is served by the advertiser API and " +
+          "needs the same API token as this server. Read the block reason, redirect chain and flagged " +
+          "domain with kadam_adv_list_creatives.",
+        product: "advertiser",
+        annotations: { title: "Block screenshots of a creative", readOnlyHint: true },
+      },
+      {
+        creativeId: z.number().int().positive().describe("Creative ID"),
+      },
+      async (args, ctx) => {
+        const images = await ctx.adv.listCreativeBlockImages(args.creativeId);
+        if (images.length === 0) {
+          return `Creative #${args.creativeId} has no block screenshots.`;
+        }
+
+        return [
+          `Block screenshots of creative #${args.creativeId} (${images.length}):`,
+          ...images.map((image, i) => `${i + 1}. ${image.url}`),
+          "Each link needs the same API token as this server (Authorization: Bearer header).",
+        ].join("\n");
+      },
+    );
+
+    wrapper.register(
+      {
         name: "kadam_adv_copy_creatives",
         description:
           "Copy creatives into other campaigns. Every creative is copied into every target campaign, " +

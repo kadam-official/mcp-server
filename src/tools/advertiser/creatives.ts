@@ -14,6 +14,7 @@ import type { CreativeRow } from "../../api/schemas/advertiser.js";
 import type { OptionsRegistry } from "../../api/options-registry.js";
 import { logger } from "../../logger.js";
 import { loadFile } from "../../utils/files.js";
+import { formatCreativeBlockDetails } from "../../utils/creative-block-details.js";
 
 async function validateSizeId(sizeId: number, registry: OptionsRegistry): Promise<void> {
   try {
@@ -48,7 +49,8 @@ function formatCreativeRow(row: CreativeRow, index: number): string {
   const created = row.teaserCreateTime
     ? ` | Created: ${new Date(row.teaserCreateTime * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`
     : "";
-  return `${index + 1}. [ID: ${id}] "${title}" | ${campaignInfo} | Status: ${status}${size}${created} | Views: ${row.views} | Clicks: ${row.clicks}`;
+  const line = `${index + 1}. [ID: ${id}] "${title}" | ${campaignInfo} | Status: ${status}${size}${created} | Views: ${row.views} | Clicks: ${row.clicks}`;
+  return [line, ...formatCreativeBlockDetails(ad)].join(" | ");
 }
 
 const HTML_TAG_CODE_MAX_LENGTH = 32_768;
@@ -149,7 +151,9 @@ export const creativesModule: ToolModule = {
       {
         name: "kadam_adv_list_creatives",
         description:
-          "List advertiser creatives with pagination. Filter by campaign, status, or search query.",
+          "List advertiser creatives with pagination. Filter by campaign, status, or search query. " +
+          "A blocked creative also shows its block reason, redirect chain and flagged domain " +
+          "(quoted, each cut to 300 characters); kadam_adv_get_creative_block_screenshots lists its screenshots.",
         product: "advertiser",
         annotations: { title: "List creatives", readOnlyHint: true },
       },

@@ -101,3 +101,33 @@ export const creativeTestConversionSchema = z.object({
   landingUrl: z.string().nullable(),
 });
 export type CreativeTestConversion = z.infer<typeof creativeTestConversionSchema>;
+
+/**
+ * Ad scan findings saved with a creative's block (KUI-7838). The backend always sends the
+ * object; empty strings and an empty list mean there is nothing to show.
+ */
+export const creativeScanResultsSchema = z
+  .object({
+    redirectChain: z.string().optional().default(""),
+    flaggedDomain: z.string().optional().default(""),
+    flaggedDomains: z
+      .array(z.object({ host: z.string(), url: z.string() }).passthrough())
+      .optional()
+      .default([]),
+  })
+  .passthrough();
+export type CreativeScanResults = z.infer<typeof creativeScanResultsSchema>;
+
+/** `label` is the API path of the image, e.g. `/api/v1/block-images/1523`. */
+export const creativeBlockImagesSchema = z.object({
+  images: z
+    .array(z.object({ id: z.number().int().positive(), label: z.string() }).passthrough())
+    .optional()
+    .default([]),
+});
+
+export interface CreativeBlockImage {
+  id: number;
+  /** Absolute URL on the configured advertiser API; needs the same bearer token. */
+  url: string;
+}

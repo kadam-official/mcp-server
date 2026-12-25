@@ -417,3 +417,51 @@ describe("get_creative_test_conversion", () => {
     expect(text).toContain("Preview (frame source)");
   });
 });
+
+describe("INV-M1: get_creative_block_screenshots (KUI-7838)", () => {
+  it("INV-M1: lists numbered absolute URLs and says they need the same API token", async () => {
+    const { client, mockApi } = await createToolClient(creativeActionsModule);
+    const api = mockApi as MockPartnersClient;
+    api.listCreativeBlockImages.mockResolvedValue([
+      { id: 1523, url: "https://partners.kadam.net/api/v1/block-images/1523" },
+      { id: 1524, url: "https://partners.kadam.net/api/v1/block-images/1524" },
+    ] as never);
+
+    const text = getTextFromResult(
+      await client.callTool({
+        name: "kadam_adv_get_creative_block_screenshots",
+        arguments: { creativeId: 456 },
+      }),
+    );
+
+    expect(api.listCreativeBlockImages).toHaveBeenCalledWith(456);
+    expect(text).toContain("creative #456");
+    expect(text).toMatch(/^1\. https:\/\/partners\.kadam\.net\/api\/v1\/block-images\/1523$/m);
+    expect(text).toMatch(/^2\. https:\/\/partners\.kadam\.net\/api\/v1\/block-images\/1524$/m);
+    expect(text).toContain("same API token");
+  });
+
+  it("INV-M1: reports a creative without screenshots instead of an empty list", async () => {
+    const { client, mockApi } = await createToolClient(creativeActionsModule);
+    const api = mockApi as MockPartnersClient;
+    api.listCreativeBlockImages.mockResolvedValue([] as never);
+
+    const result = await client.callTool({
+      name: "kadam_adv_get_creative_block_screenshots",
+      arguments: { creativeId: 456 },
+    });
+    const text = getTextFromResult(result);
+
+    expect((result as { isError?: boolean }).isError).toBeFalsy();
+    expect(text).toContain("Creative #456 has no block screenshots");
+    expect(text).not.toMatch(/^1\. /m);
+  });
+
+  it("INV-M1: is registered as a read-only tool", async () => {
+    const { client } = await createToolClient(creativeActionsModule);
+    const { tools } = await client.listTools();
+    const tool = tools.find((t) => t.name === "kadam_adv_get_creative_block_screenshots");
+
+    expect(tool?.annotations?.readOnlyHint).toBe(true);
+  });
+});
