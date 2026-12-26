@@ -19,7 +19,7 @@ const RESTRICTIONS_TOOLS = [
   "kadam_adv_get_blocked_traffic_sources",
   "kadam_adv_get_creative_blocked_sources",
 ];
-const FULL_CATALOG = 81;
+const FULL_CATALOG = 82;
 const CLIENT_CATALOG = FULL_CATALOG - MANAGER_ONLY_TOOLS.length;
 
 vi.mock("../../src/logger.js", () => ({
@@ -98,12 +98,6 @@ describe("Tool listing integration", () => {
     expect(result.tools!.length).toBe(FULL_CATALOG);
     const names = result.tools!.map((t) => t.name);
     for (const name of MANAGER_ONLY_TOOLS) expect(names).toContain(name);
-
-it("all 40 tools are listed", async () => {
-    const { client } = await createFullServer();
-    const result = await client.listTools();
-    expect(result.tools).toBeDefined();
-    expect(result.tools!.length).toBe(40);
   });
 
   it("lists the change log tool as read-only", async () => {

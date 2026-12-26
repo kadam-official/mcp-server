@@ -156,9 +156,9 @@ docker run -d --name kadam-mcp \
 
 Add `https://partners.kadam.net/mcp` (advertiser) or `https://pub.kadam.net/mcp` (publisher) as Server URL in ChatGPT settings. OAuth discovery, registration, and login happen automatically.
 
-## Tools (81)
+## Tools (82)
 
-### Advertiser Tools (64)
+### Advertiser Tools (65)
 
 Requires `KADAM_ADV_API_KEY`.
 
