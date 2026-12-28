@@ -5,6 +5,7 @@ import {
   createToolClient,
   getTextFromResult,
   type MockPartnersClient,
+  useRealOptionsRegistry,
 } from "../../helpers/tool-client.js";
 
 vi.mock("../../../src/logger.js", () => ({
@@ -126,6 +127,23 @@ describe("kadam_adv_get_campaign", () => {
     expect(text).toContain("Site groups blocked: 10103");
     // An empty list is not a setting; printing it would read as a restriction.
     expect(text).not.toContain("Site groups exclude");
+  });
+
+  it("keeps ISO country labels when the dictionary has a country without ISO code (KI-1362)", async () => {
+    const { client, mockApi } = await createToolClient(campaignDetailModule);
+    const api = mockApi as MockPartnersClient;
+    await useRealOptionsRegistry(api);
+    api.getCampaign.mockResolvedValue({
+      ...FULL_CAMPAIGN,
+      bids: [{ bid: 0.05, leadCost: 0, countries: [34, 24, 13] }],
+    });
+
+    const text = getTextFromResult(
+      await client.callTool({ name: "kadam_adv_get_campaign", arguments: { id: 906074 } }),
+    );
+
+    expect(text).toContain("US (34), DE (24), 13");
+    expect(text).toContain("Devices: Desktop (1)");
   });
 
   it("summarizes schedule, caps, and conversion settings", async () => {

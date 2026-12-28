@@ -3,6 +3,7 @@ import {
   getTextFromResult,
   IMPERSONATION,
   type MockPartnersClient,
+  useRealOptionsRegistry,
 } from "../../helpers/tool-client.js";
 import { campaignActionsModule } from "../../../src/tools/advertiser/campaign-actions.js";
 import { resetConfig } from "../../../src/config.js";
@@ -187,6 +188,35 @@ describe("campaign-actions tools", () => {
     const payload = api.copyCampaign.mock.calls[0][1] as Record<string, unknown>;
     expect(payload.paymentModel).toBe(2);
     expect(payload.bids).toEqual([{ bid: 0.4, leadCost: 0, countries: [34] }]);
+  });
+
+  it("copy_campaign with a pricing-model switch resolves countries when the dictionary has a country without ISO code (KI-1362)", async () => {
+    const { client, mockApi } = await createToolClient(campaignActionsModule);
+    const api = mockApi as MockPartnersClient;
+    await useRealOptionsRegistry(api);
+    api.copyCampaign.mockResolvedValue({
+      id: 322,
+      successful: 0,
+      failed: 0,
+      errors: [],
+      bidsJobId: null,
+    } as never);
+
+    const result = await client.callTool({
+      name: "kadam_adv_copy_campaign",
+      arguments: {
+        id: 31,
+        name: "Now CPM",
+        folderId: 100,
+        pricingModel: "cpm",
+        bid: 0.4,
+        countries: "US,BR",
+      },
+    });
+
+    expect(result.isError).toBeFalsy();
+    const payload = api.copyCampaign.mock.calls[0][1] as Record<string, unknown>;
+    expect(payload.bids).toEqual([{ bid: 0.4, leadCost: 0, countries: [34, 40] }]);
   });
 
   it("copy_campaign rejects a pricing-model switch without bid and countries", async () => {
