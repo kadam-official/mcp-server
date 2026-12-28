@@ -35,11 +35,6 @@ import {
   folderViewSchema,
   folderBulkActionResultSchema,
   dictionaryResultSchema,
-  autoruleSchema,
-  autorulesResultSchema,
-  autoruleWriteResponseSchema,
-  extendedBidsResultSchema,
-  extendedBidsUpdateResponseSchema,
   journalRowSchema,
 } from "./schemas/advertiser.js";
 import type {
@@ -69,8 +64,6 @@ import type {
   PaymentSystems,
   DayMoneyLimit,
   DictionaryResult,
-  Autorule,
-  ExtendedBid,
   JournalRow,
 } from "./schemas/advertiser.js";
 import { z } from "zod";

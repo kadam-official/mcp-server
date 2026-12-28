@@ -63,7 +63,9 @@ export const journalModule: ToolModule = {
           .number()
           .optional()
           .default(MAX_PER_PAGE)
-          .describe("Records (change events) per page, not field rows; one record spans several rows"),
+          .describe(
+            "Records (change events) per page, not field rows; one record spans several rows",
+          ),
       },
       async (args, ctx) => {
         const params: Record<string, unknown> = {};
