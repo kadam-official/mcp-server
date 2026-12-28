@@ -8,7 +8,8 @@ export interface DictItem {
 
 export interface CountryItem {
   id: number;
-  code: string;
+  /** null for pseudo-countries without an ISO code, e.g. geoID 13 "Другие страны мира" (KUI-7087). */
+  code: string | null;
   label: string;
   tier: number | null;
 }
@@ -166,7 +167,8 @@ export class OptionsRegistry {
     const opts = await this.getCampaignOptions(10);
     const map = new Map<string, number>();
     for (const c of opts.countries) {
-      map.set(c.code.toUpperCase(), c.id);
+      const code = c.code?.trim();
+      if (code) map.set(code.toUpperCase(), c.id);
     }
     this.isoToGeoId = map;
     return map;

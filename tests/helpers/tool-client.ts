@@ -5,6 +5,8 @@ import { ToolWrapper } from "../../src/middleware/tool-wrapper.js";
 import type { ToolModule } from "../../src/types/tool-module.js";
 import { CLIENT_ACCESS, type SessionAccess } from "../../src/types/access.js";
 import { ClientPool } from "../../src/api/client-pool.js";
+import type { HttpClient } from "../../src/api/http-client.js";
+import { OptionsRegistry } from "../../src/api/options-registry.js";
 import { vi } from "vitest";
 
 /** Session role for a test client; the default mirrors production (client catalog). */
@@ -196,6 +198,21 @@ export function createMockPubClient() {
 }
 
 export type MockPartnersClient = ReturnType<typeof createMockPartnersClient>;
+
+/** Country the backend returns without an ISO code (geoID 13, KUI-7087). */
+export const NO_ISO_COUNTRY = { id: 13, code: null, label: "Другие страны мира", tier: null };
+
+/**
+ * Swaps the mocked options registry for a real OptionsRegistry over the same fixture plus
+ * NO_ISO_COUNTRY, so country resolution in tool tests runs the production code (KI-1362).
+ */
+export async function useRealOptionsRegistry(api: MockPartnersClient): Promise<void> {
+  const opts = await api.options.getCampaignOptions(10);
+  const http = {
+    get: vi.fn().mockResolvedValue({ ...opts, countries: [...opts.countries, NO_ISO_COUNTRY] }),
+  } as unknown as HttpClient;
+  (api as { options: unknown }).options = new OptionsRegistry(http);
+}
 export type MockPubClient = ReturnType<typeof createMockPubClient>;
 
 export async function createToolClient(

@@ -3,6 +3,7 @@ import {
   getTextFromResult,
   IMPERSONATION,
   type MockPartnersClient,
+  useRealOptionsRegistry,
 } from "../../helpers/tool-client.js";
 import { campaignsModule } from "../../../src/tools/advertiser/campaigns.js";
 import { resetConfig } from "../../../src/config.js";
@@ -163,6 +164,34 @@ describe("campaigns tools", () => {
       expect.not.objectContaining({ dryRun: expect.anything() }),
     );
     expect(text).toContain("Nothing was created");
+  });
+
+  it("create_campaign dryRun resolves countries when the dictionary has a country without ISO code (KI-1362)", async () => {
+    const { client, mockApi } = await createToolClient(campaignsModule);
+    const api = mockApi as MockPartnersClient;
+    await useRealOptionsRegistry(api);
+    api.validateCampaign.mockResolvedValue({} as never);
+
+    const result = await client.callTool({
+      name: "kadam_adv_create_campaign",
+      arguments: {
+        type: "push",
+        name: "Draft",
+        url: "https://example.com",
+        folderId: 1,
+        pricingModel: "cpc",
+        bid: 0.5,
+        dailyBudget: 100,
+        countries: "us,BR",
+        dryRun: true,
+      },
+    });
+
+    expect(result.isError).toBeFalsy();
+    expect(api.validateCampaign).toHaveBeenCalledWith(
+      expect.objectContaining({ bids: [{ bid: 0.5, leadCost: 0, countries: [34, 40] }] }),
+    );
+    expect(getTextFromResult(result)).toContain("Nothing was created");
   });
 
   it("create_campaign calls api with type 30 (push) and cpType 0 (cpc)", async () => {
@@ -530,6 +559,33 @@ describe("campaigns tools", () => {
     expect(bids[0]!.leadCost).toBe(0);
   });
 
+  it("update_campaign resolves countries when the dictionary has a country without ISO code (KI-1362)", async () => {
+    const { client, mockApi } = await createToolClient(campaignsModule);
+    const api = mockApi as MockPartnersClient;
+    await useRealOptionsRegistry(api);
+    api.getCampaign.mockResolvedValue({
+      id: 10,
+      type: 30,
+      cpType: 0,
+      name: "Geo test",
+      url: "https://example.com",
+      dayMoneyLimit: 50,
+      bids: [{ bid: 0.01, leadCost: 0, countries: [34] }],
+      categories: ["mainstream"],
+      status: 10,
+    });
+    api.updateCampaign.mockResolvedValue({} as never);
+
+    const result = await client.callTool({
+      name: "kadam_adv_update_campaign",
+      arguments: { id: 10, bid: 0.05, countries: "US,DE" },
+    });
+
+    expect(result.isError).toBeFalsy();
+    const payload = api.updateCampaign.mock.calls[0]![1] as Record<string, unknown>;
+    expect(payload.bids).toEqual([{ bid: 0.05, leadCost: 0, countries: [34, 24] }]);
+  });
+
   it("update_campaign uses leadCost for CPA campaigns", async () => {
     const { client, mockApi } = await createToolClient(campaignsModule);
     const api = mockApi as MockPartnersClient;
@@ -852,6 +908,28 @@ describe("campaigns tools", () => {
       { bid: 0.08, leadCost: 0, countries: [34, 24] },
     ]);
     expect(text).toContain("campaign #50");
+  });
+
+  it("update_campaign_bid resolves countries when the dictionary has a country without ISO code (KI-1362)", async () => {
+    const { client, mockApi } = await createToolClient(campaignsModule);
+    const api = mockApi as MockPartnersClient;
+    await useRealOptionsRegistry(api);
+    api.getCampaign.mockResolvedValue({
+      id: 50,
+      cpType: 0,
+      bids: [{ bid: 0.01, leadCost: 0, countries: [34, 24] }],
+    });
+    api.updateCampaignBid.mockResolvedValue({} as never);
+
+    const result = await client.callTool({
+      name: "kadam_adv_update_campaign_bid",
+      arguments: { id: 50, bid: 0.08, countries: "US,DE" },
+    });
+
+    expect(result.isError).toBeFalsy();
+    expect(api.updateCampaignBid).toHaveBeenCalledWith(50, [
+      { bid: 0.08, leadCost: 0, countries: [34, 24] },
+    ]);
   });
 
   it("update_campaign_bid errors (no silent success) when a country is not targeted", async () => {
