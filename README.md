@@ -156,9 +156,9 @@ docker run -d --name kadam-mcp \
 
 Add `https://partners.kadam.net/mcp` (advertiser) or `https://pub.kadam.net/mcp` (publisher) as Server URL in ChatGPT settings. OAuth discovery, registration, and login happen automatically.
 
-## Tools (80)
+## Tools (82)
 
-### Advertiser Tools (63)
+### Advertiser Tools (65)
 
 Requires `KADAM_ADV_API_KEY`.
 
@@ -258,6 +258,12 @@ Requires `KADAM_ADV_API_KEY`.
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
 | `kadam_adv_list_finance_operations` | Transaction history (deposits, charges, refunds)                                                                                                                                 | readOnly    |
 | `kadam_adv_get_stats`               | Unified statistics — 3 report types via `reportType` param: `custom` (report builder with dimension/metric mapping), `sites` (per-site breakdown), `postbacks` (conversion logs) | readOnly    |
+
+#### Change log
+
+| Tool                        | Description                                                                                                                                                                                          | Annotations |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| `kadam_adv_get_change_log` | Who changed which field of your campaigns, creatives, autorules, bids, audiences, reports and profile — from what to what, when, and through which channel. Only your own records; the author is `you`, `Kadam staff`, `system` or `unknown` | readOnly    |
 
 ### Publisher Tools (17)
 

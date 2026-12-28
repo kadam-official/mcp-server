@@ -35,6 +35,12 @@ import {
   folderViewSchema,
   folderBulkActionResultSchema,
   dictionaryResultSchema,
+  autoruleSchema,
+  autorulesResultSchema,
+  autoruleWriteResponseSchema,
+  extendedBidsResultSchema,
+  extendedBidsUpdateResponseSchema,
+  journalRowSchema,
 } from "./schemas/advertiser.js";
 import type {
   CampaignBulkAction,
@@ -63,6 +69,9 @@ import type {
   PaymentSystems,
   DayMoneyLimit,
   DictionaryResult,
+  Autorule,
+  ExtendedBid,
+  JournalRow,
 } from "./schemas/advertiser.js";
 import { z } from "zod";
 import { OptionsRegistry } from "./options-registry.js";
@@ -73,6 +82,7 @@ const folderListSchema = listResponseSchema(folderRowSchema);
 const creativeListSchema = listResponseSchema(creativeRowSchema);
 const audienceListSchema = listResponseSchema(audienceRowSchema_);
 const financeListSchema = listResponseSchema(financeRowSchema);
+const journalListSchema = listResponseSchema(journalRowSchema);
 
 export interface ReportDataParams {
   groups?: string[];
@@ -428,6 +438,16 @@ export class PartnersClient extends ExtendedStatsApiClient {
   async setDayMoneyLimit(limit: number): Promise<DayMoneyLimit> {
     const raw = await this.http.put("/finances/day-money-limit", { limit });
     return dayMoneyLimitSchema.parse(raw);
+  }
+
+  /** GET /journal — change log of the authenticated advertiser's own entities. */
+  async listJournal(params: Record<string, unknown>): Promise<ListResponse<JournalRow>> {
+    const query: Record<string, string> = {};
+    for (const [key, value] of Object.entries(params)) {
+      if (value != null) query[key] = String(value);
+    }
+    const raw = await this.http.get("/journal", query);
+    return journalListSchema.parse(raw);
   }
 
   async getReportConfig(): Promise<ReportConfig> {
